@@ -1,0 +1,121 @@
+# Runtime settings. Environment variables prefixed with AGENT_ override these
+# (e.g. AGENT_PRIMARY_MODEL). Secrets never live here - see .env.example.
+
+llm:
+  # Model roles, chosen around free-tier quotas:
+  #   primary   - every step (routing, SQL, answers). High quota.
+  #   fallback  - used when primary is rate-limited or down. Different
+  #               model, separate quota bucket.
+  #   reasoning - optional upgrade for the final analysis of long reports
+  #               only. Low free-tier quota, so on exhaustion it silently
+  #               degrades to primary for the rest of the day.
+  #   batch     - offline work only (evaluation judge, golden-trio seeding,
+  #               learning-loop jobs). Very high quota but ~1 min per call,
+  #               so never used in the interactive chat path.
+  primary_model: gemini-3.5-flash-lite
+  fallback_model: gemini-3.1-flash-lite
+  reasoning_model: gemini-3.8-flash
+  batch_model: gemma-4-31b-it
+  embedding_model: gemini-embedding-2   # golden-trio retrieval (embeddings cached on disk)
+
+  # Client-side throttling so we stay under provider quotas instead of
+  # hitting 429s. Free-tier values; raise them on a paid key.
+  #   rpm = requests/minute (wait when exceeded)
+  #   rpd = requests/day    (switch model when exceeded - waiting is pointless)
+  rate_limits:
+    gemini-3.5-flash-lite: {rpm: 15, rpd: 500}
+    gemini-3.1-flash-lite: {rpm: 15, rpd: 500}
+    gemini-3.8-flash:      {rpm: 5,  rpd: 20}
+    gemma-4-31b-it:        {rpm: 30, rpd: 14400}
+    gemma-4-26b-a4b-it:    {rpm: 30, rpd: 14400}
+    gemini-embedding-2:    {rpm: 100, rpd: 1000}
+  temperature: 0.1
+  request_timeout_s: 60
+  max_retries: 3              # attempts per model for transient errors (429/500/502/503); a timeout moves to the next model
+  max_wait_s: 20              # longest wait for a per-minute slot before trying another model
+  breaker_failures: 3         # consecutive failures that open a model's circuit breaker
+  breaker_cooldown_s: 60      # how long an open breaker refuses calls
+  max_tokens_per_turn: 60000  # hard budget across all LLM calls of one user turn
+
+  # USD per 1M tokens {input, output}, used for the per-question cost budget
+  # and the cost shown after each answer. Paid-tier Standard text prices from
+  # the Gemini Developer API pricing page (checked 2026-12-04); output includes
+  # thinking tokens. Free-tier usage is not billed, so these are what the same
+  # traffic would cost in production.
+  pricing:
+    gemini-3.5-flash-lite: {input: 0.30, output: 2.50}
+    gemini-3.1-flash-lite: {input: 0.25, output: 1.50}
+    # Promotional $0.75 / $3.75 until 2026-12-31; the 2027 list price is used
+    # so the budget does not silently loosen when the promotion ends.
+    gemini-3.8-flash:      {input: 1.50, output: 7.50}
+    # Gemma is offered on the free tier only (no paid price exists).
+    gemma-4-31b-it:        {input: 0.0,  output: 0.0}
+    gemma-4-26b-a4b-it:    {input: 0.0,  output: 0.0}
+    gemini-embedding-2:    {input: 0.20, output: 0.0}   # text input
+
+bigquery:
+  dataset: bigquery-public-data.thelook_ecommerce
+  allowed_tables: [orders, order_items, products, users]
+  max_bytes_billed: 2000000000   # 2 GB per query - BigQuery rejects anything larger
+  max_result_rows: 500
+  query_timeout_s: 60
+
+agent:
+  max_sql_attempts: 3   # first try + 2 self-corrections
+
+safety:
+  # Columns that must never be selected or shown. Lower-case, "table.column".
+  pii_columns:
+    - users.first_name
+    - users.last_name
+    - users.email
+    - users.street_address
+    - users.postal_code
+    - users.latitude
+    - users.longitude
+    - users.user_geom
+  # Demographic columns that may appear only in aggregated results
+  # (GROUP BY them, never alongside an individual id).
+  aggregate_only_columns:
+    - users.city
+    - users.state
+    - users.country
+    - users.age
+    - users.gender
+    - users.traffic_source
+  # Aggregated groups with fewer distinct customers than this are
+  # suppressed before results reach the LLM (k-anonymity style).
+  min_group_size: 5
+
+budget:
+  # Per-question ceiling across all LLM + BigQuery calls (estimated from
+  # llm.pricing and bytes scanned). When reached, the agent stops spending:
+  # no further repair rounds, and the answer falls back to the raw figures.
+  max_cost_usd_per_question: 1.00
+  bigquery_usd_per_tib: 6.25   # on-demand query pricing
+
+golden:
+  # Retrieval of analyst-approved Question -> SQL -> Report trios (data/golden_trios).
+  top_k: 2                      # trios shown to the planner per question
+  min_embedding_score: 0.68     # cosine; related questions score ~0.70-0.85, unrelated ~0.5
+  min_lexical_score: 0.30       # fallback when the embedding API is unavailable
+
+memory:
+  # Per-user preferences ("remember that I prefer tables"), injected into prompts.
+  max_notes: 10
+  max_note_chars: 200
+  # Offer to remember a presentation the user asked for this many times (tables, shorter, charts...).
+  # 0 turns the offers off.
+  offer_after: 3
+
+observability:
+  # Also keep every prompt sent to the model and its raw output in the trace (debugging).
+  # Prompts hold only guarded results (no customer personal data) but are large.
+  record_prompts: false
+
+paths:
+  state_dir: var          # reports DB, traces, user memory
+  persona_file: config/persona.yaml
+  users_file: config/users.yaml
+  golden_trios_dir: data/golden_trios
+  glossary_file: config/metrics.yaml   # business glossary (metric, period and dimension definitions)

@@ -1,0 +1,28 @@
+# Agent orchestration (LangGraph) + model calls (Google Gen AI SDK, used directly)
+langgraph>=1.2,<2
+google-genai>=3.6,<4
+pydantic>=2.10
+
+# Data access
+google-cloud-bigquery>=3.47,<4
+db-dtypes>=1.9,<2
+pandas>=2.2
+
+# Safety / SQL analysis
+sqlglot>=30,<31
+
+# Resilience
+tenacity>=9,<10
+
+# Config
+pydantic-settings>=2.16,<3
+pyyaml>=6
+python-dotenv>=1.2
+
+# CLI
+rich>=14
+prompt-toolkit>=3.0.50
+
+# Tests and lint
+pytest>=9
+ruff>=0.14
