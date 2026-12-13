@@ -41,6 +41,7 @@ from typing import Generic, Protocol, TypeVar
 from pydantic import BaseModel
 from tenacity import RetryCallState, Retrying, retry_if_exception, stop_after_attempt
 
+from retail_agent import telemetry
 from retail_agent.config import Settings, get_settings
 from retail_agent.observability import record_exchange
 from retail_agent.resilience import (
@@ -179,8 +180,10 @@ class ModelRouter:
     `call(model, prompt, system, schema)` performs one raw request."""
 
     def __init__(self, call: CallFn, settings: Settings, limiter: RateLimiter | None = None,
-                 sleep: Callable[[float], None] = time.sleep, clock: Callable[[], float] = time.monotonic) -> None:
+                 sleep: Callable[[float], None] = time.sleep, clock: Callable[[], float] = time.monotonic,
+                 provider: str = "gcp.gemini") -> None:
         self.call, self.settings, self.sleep, self.clock = call, settings, sleep, clock
+        self.provider = provider  # gen_ai.provider.name on model-call spans
         llm = settings.llm
         self.limiter = limiter or RateLimiter(llm.rate_limits, settings.state_dir / "llm_quota.json", sleep=sleep)
         self.breakers: dict[str, CircuitBreaker] = {}
@@ -220,7 +223,13 @@ class ModelRouter:
             nonlocal waited, attempts
             attempts += 1
             waited += self.limiter.acquire(model, llm.max_wait_s)
-            return self.call(model, prompt, system, schema)
+            try:
+                resp = self.call(model, prompt, system, schema)
+            except Exception as exc:
+                telemetry.record_llm_attempt(model, classify_llm_error(exc).kind.value)
+                raise
+            telemetry.record_llm_attempt(model, None)
+            return resp
 
         retrying = Retrying(
             stop=stop_after_attempt(max(llm.max_retries, 1)),
@@ -230,7 +239,8 @@ class ModelRouter:
             reraise=True,
             before_sleep=lambda st: log.info(
                 "llm.retry model=%s attempt=%s error=%s", model, st.attempt_number,
-                str(st.outcome.exception())[:150] if st.outcome else ""),
+                str(st.outcome.exception())[:150] if st.outcome else "",
+                extra={"event": "llm.retry", "model": model, "attempt": st.attempt_number}),
         )
         resp = retrying(once)
         resp.retries, resp.rate_wait_s = attempts - 1, round(waited, 2)
@@ -238,6 +248,27 @@ class ModelRouter:
 
     def generate(self, prompt: str, *, system: str | None = None, schema=None,
                  model: str | None = None) -> LLMResponse:
+        """One logical model call: a `chat <model>` span covering every attempt,
+        backoff and fallback, plus duration, token, cost and fallback metrics."""
+        requested = model or self.settings.llm.primary_model
+        t0 = time.perf_counter()
+        with telemetry.llm_span(requested, self.provider) as span:
+            try:
+                resp = self._generate(prompt, system=system, schema=schema, model=model)
+            except LLMError as exc:
+                cause = exc.__cause__
+                kind = classify_llm_error(cause).kind.value if isinstance(cause, Exception) else "unavailable"
+                telemetry.record_llm_call(span, requested_model=requested, seconds=time.perf_counter() - t0,
+                                          error_type=kind)
+                raise
+            cost = self.settings.llm.cost_usd(resp.model, resp.input_tokens, resp.output_tokens)
+            telemetry.record_llm_call(span, requested_model=requested, seconds=time.perf_counter() - t0,
+                                      response=resp, cost_usd=cost)
+            if self.settings.capture_content:
+                telemetry.record_llm_content(span, system=system, prompt=prompt, output=resp.text)
+            return resp
+
+    def _generate(self, prompt: str, *, system: str | None, schema, model: str | None) -> LLMResponse:
         llm = self.settings.llm
         chain = list(dict.fromkeys([model or llm.primary_model, llm.primary_model, llm.fallback_model]))
         last_exc: Exception | None = None
@@ -245,13 +276,16 @@ class ModelRouter:
         for m in self._order(chain):
             br = self.breaker(m)
             if not br.allow():
-                log.info("llm.skip model=%s reason=circuit_open", m)
+                log.info("llm.skip model=%s reason=circuit_open", m,
+                         extra={"event": "llm.skip", "model": m, "reason": "circuit_open"})
+                telemetry.add_event("llm.model_skipped", {"model": m, "reason": "circuit_open"})
                 skipped += 1
                 continue
             try:
                 resp = self._attempt(m, prompt, system, schema)
             except QuotaExhausted as exc:
-                log.info("llm.skip model=%s reason=%s", m, exc)
+                log.info("llm.skip model=%s reason=%s", m, exc, extra={"event": "llm.skip", "model": m, "reason": "quota"})
+                telemetry.add_event("llm.model_skipped", {"model": m, "reason": "quota"})
                 last_exc, skipped = exc, skipped + 1
                 continue
             except Exception as exc:  # noqa: BLE001 - any failure -> next model
@@ -260,7 +294,9 @@ class ModelRouter:
                     self.limiter.mark_exhausted(m)
                 else:
                     br.failure()
-                log.warning("llm.call_failed model=%s error=%s", m, str(exc)[:200])
+                log.warning("llm.call_failed model=%s error=%s", m, str(exc)[:200],
+                            extra={"event": "llm.call_failed", "model": m,
+                                   "error_type": classify_llm_error(exc).kind.value})
                 continue
             br.success()
             resp.fallbacks = skipped

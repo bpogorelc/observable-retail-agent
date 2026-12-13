@@ -23,6 +23,7 @@ investigator, all runnable offline. See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_
 |---|---|
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Production design on AWS (diagram, components, request flow, where data is stored and how it is handled, extensions for charts, e-mail and web search, quality loop, prototype vs production) |
 | [docs/TECHNICAL.md](docs/TECHNICAL.md) | Capability by capability: design, code, verification, production mapping, known limitations |
+| [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md) | OpenTelemetry spans, metrics and logs: names, labels, privacy rules, how to enable export |
 | [config/metrics.yaml](config/metrics.yaml) | Business glossary: approved metric, period and dimension definitions |
 | [docs/design-decisions.md](docs/design-decisions.md) | Product decisions: data access, PII, deletion, latency and cost, hosting, tone |
 
@@ -34,7 +35,7 @@ investigator, all runnable offline. See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_
 | Safety and PII | Implemented | Input guard → SQL firewall (sqlglot; read-only, allow-listed tables, no PII columns anywhere, aggregate-only demographics, brand-scope rewrite) → result guard before the model (small groups under 5 hidden) → output scrub |
 | High-stakes oversight | Implemented | Saved reports are author-only. Hard delete only after `interrupt()` shows the exact list and the user types `delete N`. Anything else cancels; a question typed there is answered next. Audit table. |
 | Resilience | Implemented | Client-side rate limiter (per-minute wait / per-day switch), circuit breakers, retries honouring `retryDelay`, model fallback chain, graceful degradation in every node, $1 per-question budget |
-| Observability | Implemented | One JSON trace per turn (node timeline, model calls, cost, queries, safety events) plus the message correspondence: recent conversation, the model's plan, the full answer and, when switched on, every prompt and raw model output. Trace id in logs. `/trace [full]`, `/stats`, `/rate`. |
+| Observability | Implemented | OpenTelemetry traces (turn → node → model call / warehouse query, GenAI semantic conventions), metrics (turns, latency, model attempts, fallbacks, tokens, cost, breaker state, warehouse queries, SQL repairs, safety events) and logs with trace ids, exported over OTLP; no prompt or answer content unless switched on. Plus one JSON trace per turn with the message correspondence, keyed by the same trace id. `/trace [full]`, `/stats`, `/rate`. See [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md). |
 | Golden bucket | Implemented (seed set) | 17 analyst-style Question → SQL → Report trios, including typical executive questions (state spending, churn, a quarterly report). Embedding retrieval with a lexical fallback. Validation against the firewall and BigQuery. A business glossary (20 metric, period and dimension definitions) in every planner prompt, checked against the trios so the two cannot drift. |
 | Learning loop | Implemented + design | Per-user preference memory (screened), stated or learned: after 3 requests for the same presentation (tables, bullets, shorter, more depth, charts) the agent offers to remember it. Up-voted answers exported as golden candidates for analyst review. |
 | QA / evaluation | Implemented | 360 offline tests, run by CI on every push. Live evaluation harness: 39 cases (accuracy against SQL ground truth, safety, behaviour), including multi-turn follow-ups and reports. |
@@ -252,7 +253,8 @@ src/retail_agent/
   reports/         saved reports store (author-only, hard delete, audit)
   llm.py           Gemini client, model router (rate limits, retries, fallback)
   resilience.py    rate limiter, circuit breaker, error classification
-  observability.py traces, feedback, metrics
+  observability.py per-turn JSON traces, feedback, /stats metrics
+  telemetry.py     OpenTelemetry spans, metrics and logs (OTLP)
   golden.py        golden bucket: retrieval, validation, candidates
   glossary.py      business glossary: prompt rendering, consistency check
   memory.py        per-user preference memory

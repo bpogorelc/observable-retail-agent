@@ -291,7 +291,7 @@ flowchart LR
 | Quota counters | JSON file, `var/llm_quota.json` | DynamoDB / ElastiCache |
 | Golden index | YAML + on-disk embedding cache | YAML in Git → S3 + pgvector |
 | Persona | `config/persona.yaml` + `persona_gate` CLI | AppConfig + validator Lambda |
-| Traces | JSONL, `var/traces/` + `/stats` | OpenTelemetry → CloudWatch/X-Ray; Firehose → S3 → Athena |
+| Traces | JSONL, `var/traces/` + `/stats`; OpenTelemetry traces, metrics and logs over OTLP when enabled | Same OTLP export through an OpenTelemetry Collector to any compatible backend; JSONL records through Firehose → S3 → Athena |
 | Data policy | SQL firewall + result guard in code | Same, **plus** authorized views, row-access policies, policy tags, aggregation thresholds in BigQuery |
 | Models | Gemini Developer API, free tier | Gemini on Vertex AI, paid tier |
 | Evaluation | `python -m retail_agent.evaluation` | Same harness as a CI stage against staging |

@@ -26,6 +26,7 @@ from typing import Any, TypeVar
 import pandas as pd
 from tenacity import Retrying, retry_if_exception, stop_after_attempt, wait_exponential_jitter
 
+from retail_agent import telemetry
 from retail_agent.config import BigQuerySettings, Settings, get_settings
 from retail_agent.resilience import CircuitBreaker
 
@@ -126,8 +127,7 @@ class BigQueryClient:
                 wait=wait_exponential_jitter(initial=1, max=8),
                 sleep=self._sleep,
                 reraise=True,
-                before_sleep=lambda st: log.info("bq.retry attempt=%s error=%s", st.attempt_number,
-                                                 str(st.outcome.exception())[:150] if st.outcome else ""),
+                before_sleep=self._log_retry,
             )(wrapped)
         except QueryError as exc:
             if exc.kind == QueryErrorKind.TRANSIENT:
@@ -135,6 +135,13 @@ class BigQueryClient:
             raise
         self.breaker.success()
         return result
+
+    @staticmethod
+    def _log_retry(state) -> None:
+        error = str(state.outcome.exception())[:150] if state.outcome else ""
+        log.info("bq.retry attempt=%s error=%s", state.attempt_number, error,
+                 extra={"event": "bq.retry", "attempt": state.attempt_number})
+        telemetry.add_event("warehouse.retry", {"attempt": state.attempt_number})
 
     # -- connection -------------------------------------------------------
     @property

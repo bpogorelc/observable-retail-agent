@@ -284,7 +284,9 @@ Live:
   - feedback;
   - golden hit rate.
 
-**In this repo.** `observability.py`; CLI `/trace [id] [full]`, `/stats [days]` (including today's model quota), `/rate`.
+- **OpenTelemetry** (`telemetry.py`, details in [OBSERVABILITY.md](OBSERVABILITY.md)): the same turn as spans (`agent.turn` → `agent.node <name>` → `chat <model>` / `warehouse.query`, GenAI semantic conventions), metrics (turns, latency, model attempts by result, fallbacks, tokens, cost, circuit-breaker state, warehouse queries, SQL repair rounds, safety events) and logs with trace and span ids, exported over OTLP. Spans carry metadata only; prompts and output are added, scrubbed, only with `observability.capture_content`. When tracing is on, the JSON trace id is the OpenTelemetry trace id.
+
+**In this repo.** `observability.py`, `telemetry.py`; CLI `/trace [id] [full]`, `/stats [days]` (including today's model quota), `/rate`.
 
 **Verified.** `tests/test_observability.py` covers:
 
@@ -297,10 +299,12 @@ Live:
 - the metric computation;
 - feedback linkage.
 
+`tests/test_telemetry.py` covers the span tree (including the repair loop and model failover), token, cost, fallback and breaker metrics, the metric label allow-list, trace ids shared with the JSON trace, log records carrying trace context, and that no prompt or output reaches telemetry unless switched on (and then scrubbed).
+
 **Production.**
 
-- The same fields as OpenTelemetry spans (one per node) to X-Ray.
-- Metrics to CloudWatch, with alarms on:
+- The OTLP export goes to an OpenTelemetry Collector and on to any compatible backend (managed or self-hosted).
+- Alerts on:
   - error rate;
   - p95 latency;
   - cost per question;

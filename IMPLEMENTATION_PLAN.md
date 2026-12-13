@@ -252,7 +252,7 @@ number is rejected.
 | Step | Package | Time | Suggested commit |
 |---|---|---|---|
 | 0 | Repository cleanup (done) | — | Initial import |
-| 1 | WP1 + WP2 | 2 h 15 | `Add OpenTelemetry traces, metrics and logs` |
+| 1 | WP1 + WP2 (done) | 2 h 15 | `Add OpenTelemetry traces, metrics and logs` |
 | 2 | WP3 + WP4 | 1 h 45 | `Add offline mode, fault injection and incident scenarios` |
 | 3 | WP5 | 2 h | `Add Docker Compose Grafana stack with dashboards and alerts` |
 | 4 | WP6 | 1 h 30 | `Add automated incident investigator` |

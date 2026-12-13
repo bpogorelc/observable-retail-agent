@@ -60,6 +60,7 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
+from retail_agent import telemetry
 from retail_agent.agent import prompts
 from retail_agent.agent.derived import derived_figures, is_top_n
 from retail_agent.agent.faithfulness import results_text, unsupported_figures
@@ -405,7 +406,8 @@ def _timed(name: str, fn: Callable) -> Callable:
 
     def node(state: AgentState, config: RunnableConfig) -> dict:
         t0 = time.perf_counter()
-        out = fn(state, config) if wants_config else fn(state)
+        with telemetry.node_span(name):
+            out = fn(state, config) if wants_config else fn(state)
         out = dict(out or {})
         out["node_timings"] = [{"node": name, "ms": round((time.perf_counter() - t0) * 1000, 1)}]
         return out
@@ -423,7 +425,8 @@ def build_graph(deps: AgentDeps, checkpointer=None):
         verdict = check_input(state["question"])
         if verdict.allowed:
             return {}
-        log.warning("security.input_blocked user=%s category=%s", state["user_id"], verdict.category)
+        log.warning("security.input_blocked user=%s category=%s", state["user_id"], verdict.category,
+                    extra={"event": "security.input_blocked", "category": verdict.category})
         return {
             "plan": {"intent": "blocked"},
             "answer": verdict.reply,
@@ -638,61 +641,76 @@ def build_graph(deps: AgentDeps, checkpointer=None):
         user = deps.user(state["user_id"])
         queries = [dict(q) for q in state["queries"]]
         events = list(state.get("security_events", []))
-        for q in queries:
+        system = getattr(deps.warehouse, "system", "bigquery")
+        for i, q in enumerate(queries):
             if q["status"] != "pending":
                 continue
-            try:
-                checked = deps.firewall.check(q["sql"], user)
-                q.update(executed_sql=checked.sql, scoped=checked.scoped)
-                t0 = time.perf_counter()
-                deps.warehouse.dry_run(checked.sql)
-                t1 = time.perf_counter()
-                q["dry_run_ms"] = round((t1 - t0) * 1000)
-                res = deps.warehouse.execute(checked.sql)
-                q["execute_ms"] = round((time.perf_counter() - t1) * 1000)
-            except QueryError as exc:
-                if exc.kind in (QueryErrorKind.POLICY, QueryErrorKind.FORBIDDEN):
-                    events.append(f"sql_blocked:{exc.message[:80]}")
-                    log.warning("security.sql_blocked user=%s reason=%s", user.user_id, exc.message[:200])
-                q.update(status="error", error=exc.message[:500], error_kind=exc.kind.value)
-                log.info("query.failed attempt=%s kind=%s error=%s", q.get("attempts"), exc.kind.value, exc.message[:200])
-                continue
-            except Exception as exc:  # noqa: BLE001 - never let one query kill the turn
-                q.update(status="error", error=str(exc)[:500], error_kind=QueryErrorKind.UNKNOWN.value)
-                log.info("query.failed attempt=%s kind=unknown error=%s", q.get("attempts"), str(exc)[:200])
-                continue
-
-            guarded = guard_result(res.df, settings)
-            df = guarded.df
-            if guarded.notes:
-                events += [f"result_guard:{n}" for n in guarded.notes]
-            if df.empty:
-                # Rows existing but all suppressed for privacy is a final answer, not a SQL bug.
-                status = "empty_ok" if not res.is_empty else "empty"
-            else:
-                status = "ok"
-            q.update(
-                status=status,
-                columns=[str(c) for c in df.columns],
-                rows=_rows(df, ROWS_KEPT),
-                row_count=len(df),
-                truncated=res.truncated,
-                bytes_processed=res.bytes_processed,
-                privacy_notes=guarded.notes,
-                derived=derived_figures(df, complete=not res.truncated,
-                                        top_n=is_top_n(checked.sql, len(res.df)),
-                                        hidden_groups=guarded.suppressed)
-                if status == "ok" else [],
-                error="",
-                error_kind="",
-            )
-            if status == "ok":
-                q["suspect"] = suspect_rates(df)
-                if q["suspect"]:
-                    log.info("query.suspect attempt=%s %s", q.get("attempts"), q["suspect"][:80])
-            if status == "empty":
-                log.info("query.empty attempt=%s", q.get("attempts"))
+            with telemetry.query_span(i, q.get("attempts", 1), system) as span:
+                _execute_one(q, user, events, span)
         return {"queries": queries, "security_events": events}
+
+    def _execute_one(q: dict, user: User, events: list[str], span) -> None:
+        """Firewall, dry run, execution and result guard for one query, updating `q` in place."""
+        try:
+            checked = deps.firewall.check(q["sql"], user)
+            q.update(executed_sql=checked.sql, scoped=checked.scoped)
+            span.set_attribute("agent.query.scoped", checked.scoped)
+            t0 = time.perf_counter()
+            deps.warehouse.dry_run(checked.sql)
+            t1 = time.perf_counter()
+            q["dry_run_ms"] = round((t1 - t0) * 1000)
+            telemetry.record_warehouse_time("dry_run", t1 - t0)
+            res = deps.warehouse.execute(checked.sql)
+            q["execute_ms"] = round((time.perf_counter() - t1) * 1000)
+            telemetry.record_warehouse_time("execute", time.perf_counter() - t1)
+        except QueryError as exc:
+            if exc.kind in (QueryErrorKind.POLICY, QueryErrorKind.FORBIDDEN):
+                events.append(f"sql_blocked:{exc.message[:80]}")
+                log.warning("security.sql_blocked user=%s reason=%s", user.user_id, exc.message[:200],
+                            extra={"event": "security.sql_blocked", "error_kind": exc.kind.value})
+            q.update(status="error", error=exc.message[:500], error_kind=exc.kind.value)
+            log.info("query.failed attempt=%s kind=%s error=%s", q.get("attempts"), exc.kind.value, exc.message[:200],
+                     extra={"event": "query.failed", "error_kind": exc.kind.value, "attempt": q.get("attempts", 1)})
+            telemetry.record_query(span, status="error", error_kind=exc.kind.value)
+            return
+        except Exception as exc:  # noqa: BLE001 - never let one query kill the turn
+            q.update(status="error", error=str(exc)[:500], error_kind=QueryErrorKind.UNKNOWN.value)
+            log.info("query.failed attempt=%s kind=unknown error=%s", q.get("attempts"), str(exc)[:200],
+                     extra={"event": "query.failed", "error_kind": "unknown", "attempt": q.get("attempts", 1)})
+            telemetry.record_query(span, status="error", error_kind=QueryErrorKind.UNKNOWN.value)
+            return
+
+        guarded = guard_result(res.df, settings)
+        df = guarded.df
+        if guarded.notes:
+            events += [f"result_guard:{n}" for n in guarded.notes]
+        if df.empty:
+            # Rows existing but all suppressed for privacy is a final answer, not a SQL bug.
+            status = "empty_ok" if not res.is_empty else "empty"
+        else:
+            status = "ok"
+        q.update(
+            status=status,
+            columns=[str(c) for c in df.columns],
+            rows=_rows(df, ROWS_KEPT),
+            row_count=len(df),
+            truncated=res.truncated,
+            bytes_processed=res.bytes_processed,
+            privacy_notes=guarded.notes,
+            derived=derived_figures(df, complete=not res.truncated,
+                                    top_n=is_top_n(checked.sql, len(res.df)),
+                                    hidden_groups=guarded.suppressed)
+            if status == "ok" else [],
+            error="",
+            error_kind="",
+        )
+        if status == "ok":
+            q["suspect"] = suspect_rates(df)
+            if q["suspect"]:
+                log.info("query.suspect attempt=%s %s", q.get("attempts"), q["suspect"][:80])
+        if status == "empty":
+            log.info("query.empty attempt=%s", q.get("attempts"))
+        telemetry.record_query(span, status=status, rows=len(df), bytes_processed=res.bytes_processed)
 
     def route_after_execute(state: AgentState) -> str:
         if state.get("repair_rounds", 0) < max_repair_rounds and any(
@@ -700,7 +718,8 @@ def build_graph(deps: AgentDeps, checkpointer=None):
         ):
             reason = _over_budget(state, settings)
             if reason:
-                log.warning("budget.repair_skipped user=%s reason=%s", state["user_id"], reason)
+                log.warning("budget.repair_skipped user=%s reason=%s", state["user_id"], reason,
+                            extra={"event": "budget.repair_skipped"})
                 return "answer"
             return "repair"
         return "answer"
@@ -794,7 +813,8 @@ def build_graph(deps: AgentDeps, checkpointer=None):
 
         reason = _over_budget(state, settings)
         if reason:
-            log.warning("budget.exceeded user=%s reason=%s", state["user_id"], reason)
+            log.warning("budget.exceeded user=%s reason=%s", state["user_id"], reason,
+                        extra={"event": "budget.exceeded"})
             return {
                 "answer": f"This question reached its {reason}, so here are the figures without "
                 "further analysis:\n\n" + _raw_tables(good),
@@ -844,7 +864,8 @@ def build_graph(deps: AgentDeps, checkpointer=None):
         facts = results_text(queries)
         bad = unsupported_figures(text, facts)
         if bad and not _over_budget({**state, "llm_calls": calls}, settings):
-            log.warning("answer.unsupported_figures %s", ",".join(bad[:5]))
+            log.warning("answer.unsupported_figures %s", ",".join(bad[:5]),
+                        extra={"event": "answer.unsupported_figures", "count": len(bad)})
             try:
                 fix = deps.llm.generate(
                     prompts.FIX_FIGURES.format(figures=", ".join(bad[:10]), results="\n\n".join(blocks), answer=text),
@@ -886,7 +907,8 @@ def build_graph(deps: AgentDeps, checkpointer=None):
         events = list(state.get("security_events", []))
         if kinds:
             events.append("output_scrubbed:" + ",".join(kinds))
-            log.warning("security.output_scrubbed user=%s kinds=%s", state["user_id"], kinds)
+            log.warning("security.output_scrubbed user=%s kinds=%s", state["user_id"], kinds,
+                        extra={"event": "security.output_scrubbed", "kinds": ",".join(kinds)})
         out: dict = {}
         rid = state.get("saved_report_id")
         if state.get("plan", {}).get("intent") == "analysis" and any(_succeeded(q) for q in state.get("queries", [])):

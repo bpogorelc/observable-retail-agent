@@ -112,6 +112,10 @@ observability:
   # Also keep every prompt sent to the model and its raw output in the trace (debugging).
   # Prompts hold only guarded results (no customer personal data) but are large.
   record_prompts: false
+  # OpenTelemetry export (enabled by OTEL_EXPORTER_OTLP_ENDPOINT, see docs/OBSERVABILITY.md).
+  # Spans carry metadata only; switch this on to add PII-scrubbed prompts and model output
+  # to model-call spans as events. Keep it off wherever telemetry is widely readable.
+  capture_content: false
 
 paths:
   state_dir: var          # reports DB, traces, user memory

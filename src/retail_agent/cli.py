@@ -25,7 +25,7 @@ from rich.panel import Panel
 from rich.syntax import Syntax
 from rich.table import Table
 
-from retail_agent import __version__
+from retail_agent import __version__, telemetry
 from retail_agent.config import User, get_settings, load_persona, load_users
 from retail_agent.llm import LLMError
 from retail_agent.memory import PreferenceStore
@@ -396,6 +396,10 @@ class ChatSession:
     def _chat(self, text: str) -> str:
         """One turn. Returns a message typed at a delete confirmation that is a new
         request rather than a confirmation or a plain "no", so the caller can answer it."""
+        with telemetry.turn_span(self.user.role) as span:
+            return self._traced_turn(text, span)
+
+    def _traced_turn(self, text: str, span) -> str:
         from retail_agent.agent.graph import is_new_message, new_turn_input
 
         config = {"configurable": {"thread_id": self.thread_id}}
@@ -431,6 +435,9 @@ class ChatSession:
                 persona_version=load_persona(self.settings).version, error=error,
             )
             self.traces.write(self.last_trace)
+            telemetry.record_turn(self.last_trace, span)
+            if human_wait:
+                span.set_attribute("agent.human_wait_s", round(human_wait, 2))
             current_trace_id.reset(token)
         self.last_turn = result
         console.print()
@@ -486,7 +493,7 @@ class ChatSession:
         if events:
             parts.append(f"[yellow]{len(events)} safety event{'s' * (len(events) != 1)}[/]")
         if trace_id:
-            parts.append(f"trace {trace_id}")
+            parts.append(f"trace {trace_id[:12]}")  # /trace accepts this prefix
         return "[dim]" + " · ".join(parts) + "[/]\n"
 
 
@@ -523,6 +530,7 @@ def main(argv: list[str] | None = None) -> int:
 
     settings = get_settings()
     _setup_logging(settings)
+    telemetry.setup_telemetry("retail-agent")  # no-op unless OTEL_EXPORTER_OTLP_ENDPOINT is set
     # Windows consoles default to a legacy code page; force UTF-8 so bullets,
     # dashes and currency symbols in answers render correctly.
     for stream in (sys.stdout, sys.stderr):

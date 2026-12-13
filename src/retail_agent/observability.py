@@ -23,10 +23,9 @@ evaluation set and the learning loop.
 A `trace_id` is also attached to every log line of the turn, so log entries
 and the trace can be joined.
 
-Production mapping: the same records would be emitted as OpenTelemetry spans
-(one span per node, attributes as here) to CloudWatch / X-Ray or an LLM
-observability tool, and the metrics below would be CloudWatch metrics with
-alarms (error rate, p95 latency, cost per question, safety events).
+Operational telemetry (OpenTelemetry spans, metrics and logs) lives in
+`telemetry.py`; when it is enabled, the trace id here is the OpenTelemetry
+trace id, so this record and the tracing backend describe the same turn.
 """
 
 from __future__ import annotations
@@ -61,7 +60,11 @@ class TraceIdFilter(logging.Filter):
 
 
 def new_trace_id() -> str:
-    return uuid.uuid4().hex[:12]
+    """The active OpenTelemetry trace id when tracing is on (so `/trace <id>` and
+    the tracing backend show the same turn), otherwise a short random id."""
+    from retail_agent.telemetry import current_trace_id
+
+    return current_trace_id() or uuid.uuid4().hex[:12]
 
 
 # ---------------------------------------------------------------------------
@@ -257,9 +260,16 @@ class TraceStore:
         return out
 
     def get(self, trace_id: str, days: int = 30) -> dict | None:
-        for r in reversed(self.read(days)):
-            if r.get("type") == "turn" and r.get("trace_id") == trace_id:
+        """The turn with this id, or the latest turn whose id starts with it
+        (at least 6 characters), so a shortened OpenTelemetry id works too."""
+        turns = [r for r in reversed(self.read(days)) if r.get("type") == "turn"]
+        for r in turns:
+            if r.get("trace_id") == trace_id:
                 return r
+        if len(trace_id) >= 6:
+            for r in turns:
+                if str(r.get("trace_id", "")).startswith(trace_id):
+                    return r
         return None
 
 

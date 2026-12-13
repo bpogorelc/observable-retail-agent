@@ -31,6 +31,8 @@ from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
 
+from retail_agent import telemetry
+
 log = logging.getLogger(__name__)
 
 Clock = Callable[[], float]
@@ -124,7 +126,9 @@ class RateLimiter:
                 raise QuotaExhausted(f"{model}: daily quota used up")
             if waited + wait > max_wait_s:
                 raise QuotaExhausted(f"{model}: next slot in {wait:.0f}s")
-            log.info("rate_limiter.wait model=%s seconds=%.1f", model, wait)
+            log.info("rate_limiter.wait model=%s seconds=%.1f", model, wait,
+                     extra={"event": "rate_limiter.wait", "model": model, "seconds": round(wait, 2)})
+            telemetry.add_event("rate_limit.wait", {"model": model, "seconds": round(wait, 2)})
             self.sleep(wait)
             waited += wait
         with self._lock:
@@ -141,7 +145,8 @@ class RateLimiter:
             self._roll_day(self.clock())
             self._exhausted.add(model)
             self._save()
-        log.warning("rate_limiter.daily_quota_exhausted model=%s", model)
+        log.warning("rate_limiter.daily_quota_exhausted model=%s", model,
+                    extra={"event": "rate_limiter.daily_quota_exhausted", "model": model})
 
 
 class CircuitBreaker:
@@ -159,6 +164,7 @@ class CircuitBreaker:
         self.failures = 0
         self.opened_at: float | None = None
         self._lock = threading.Lock()
+        telemetry.register_breaker(self)  # exported as agent_circuit_breaker_state
 
     @property
     def state(self) -> str:
@@ -172,7 +178,8 @@ class CircuitBreaker:
     def success(self) -> None:
         with self._lock:
             if self.opened_at is not None:
-                log.info("circuit.closed name=%s", self.name)
+                log.info("circuit.closed name=%s", self.name, extra={"event": "circuit.closed", "dependency": self.name})
+                telemetry.add_event("circuit.closed", {"dependency": self.name})
             self.failures, self.opened_at = 0, None
 
     def failure(self) -> None:
@@ -180,7 +187,9 @@ class CircuitBreaker:
             self.failures += 1
             if self.opened_at is not None or self.failures >= self.threshold:
                 if self.opened_at is None or self.clock() - self.opened_at >= self.cooldown:
-                    log.warning("circuit.opened name=%s failures=%s", self.name, self.failures)
+                    log.warning("circuit.opened name=%s failures=%s", self.name, self.failures,
+                                extra={"event": "circuit.opened", "dependency": self.name, "failures": self.failures})
+                    telemetry.add_event("circuit.opened", {"dependency": self.name})
                 self.opened_at = self.clock()
 
 
