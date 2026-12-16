@@ -1,0 +1,19 @@
+name: sql-regression
+description: |
+  Half of the SQL the model writes references a column that does not exist,
+  as after a bad prompt or model change. The repair loop fixes most queries,
+  so answers still arrive, at the cost of extra model calls and latency.
+seed: 14
+rate_per_min: 12
+phases:
+  - name: baseline
+    duration_s: 180
+  - name: fault
+    duration_s: 360
+    faults:
+      - {target: llm, type: bad_sql, rate: 0.5}
+  - name: recovery
+    duration_s: 180
+expect:
+  alert: SQLRepairRateHigh
+  root_cause: sql_generation_regression

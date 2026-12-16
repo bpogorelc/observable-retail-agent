@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import sys
 import time
 import uuid
@@ -74,10 +75,17 @@ def example_questions(user: User) -> list[str]:
 
 
 class ChatSession:
-    def __init__(self, user: User) -> None:
+    def __init__(self, user: User, *, offline: bool = False) -> None:
+        self.offline = offline
         self.settings = get_settings()
         self.user = user
-        self.bq = BigQueryClient(self.settings)
+        if offline:  # no API key or cloud account: simulated model and warehouse, separate state
+            from retail_agent.offline import offline_settings, offline_warehouse
+
+            self.settings = offline_settings(self.settings)
+            self.bq = offline_warehouse(self.settings)
+        else:
+            self.bq = BigQueryClient(self.settings)
         self.reports = ReportStore(self.settings.state_dir / "reports.db")
         self.traces = TraceStore(self.settings.state_dir / "traces")
         self.memory = PreferenceStore(self.settings.state_dir / "memory", self.settings.memory_max_notes,
@@ -112,6 +120,12 @@ class ChatSession:
     def graph(self):
         """Built on first use so slash commands work even without API keys."""
         if self._graph is None:
+            if self.offline:
+                from retail_agent.offline import build_offline_graph
+
+                self._graph, _ = build_offline_graph(self.settings, self.bq, reports=self.reports,
+                                                     memory=self.memory)
+                return self._graph
             from retail_agent.agent.factory import build_live_graph
 
             self._graph, _ = build_live_graph(self.settings, self.bq, reports=self.reports, memory=self.memory)
@@ -157,7 +171,7 @@ class ChatSession:
         """The sign-in panel and example questions, at start-up and after /user."""
         console.print(
             Panel.fit(
-                f"Retail Insights Agent v{__version__}\n"
+                f"Retail Insights Agent v{__version__}{' (offline demo: simulated data)' if self.offline else ''}\n"
                 f"Signed in as [bold]{self.user.display_name}[/]. Ask anything about sales, products, "
                 "orders or customers.\nType /help for commands.",
                 border_style="cyan",
@@ -526,11 +540,19 @@ def _read_line(prompt: str) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="retail-agent", description="Retail Insights chat agent")
     parser.add_argument("--user", default="ceo", help="user id from config/users.yaml")
+    parser.add_argument("--offline", action="store_true",
+                        help="run without API keys: simulated model and data (also AGENT_MODE=offline)")
     args = parser.parse_args(argv)
+    offline = args.offline or os.getenv("AGENT_MODE", "").lower() == "offline"
 
     settings = get_settings()
+    if offline:
+        from retail_agent.offline import offline_settings
+
+        settings = offline_settings(settings)
     _setup_logging(settings)
-    telemetry.setup_telemetry("retail-agent")  # no-op unless OTEL_EXPORTER_OTLP_ENDPOINT is set
+    # No-op unless OTEL_EXPORTER_OTLP_ENDPOINT is set.
+    telemetry.setup_telemetry("retail-agent", mode="offline" if offline else "live")
     # Windows consoles default to a legacy code page; force UTF-8 so bullets,
     # dashes and currency symbols in answers render correctly.
     for stream in (sys.stdout, sys.stderr):
@@ -545,7 +567,7 @@ def main(argv: list[str] | None = None) -> int:
         console.print(f"[red]Unknown user '{args.user}'.[/] Known: {', '.join(users)}")
         return 2
 
-    session = ChatSession(users[args.user])
+    session = ChatSession(users[args.user], offline=offline)
     session.welcome()
 
     while True:

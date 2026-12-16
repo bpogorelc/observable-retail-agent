@@ -15,15 +15,17 @@ Built with **LangGraph**, **Google Gemini** and **BigQuery**
 (`bigquery-public-data.thelook_ecommerce`: orders, order items, products,
 users).
 
-Next up: OpenTelemetry instrumentation, a Grafana stack (Prometheus, Tempo,
-Loki, alerting), reproducible incident scenarios and an AI incident
-investigator, all runnable offline. See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
+It is instrumented with OpenTelemetry, runs fully offline (no API key) and
+ships reproducible incident scenarios with fault injection. Next up: a Grafana
+stack (Prometheus, Tempo, Loki, alerting) and an AI incident investigator.
+See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 
 | Document | Contents |
 |---|---|
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Production design on AWS (diagram, components, request flow, where data is stored and how it is handled, extensions for charts, e-mail and web search, quality loop, prototype vs production) |
 | [docs/TECHNICAL.md](docs/TECHNICAL.md) | Capability by capability: design, code, verification, production mapping, known limitations |
 | [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md) | OpenTelemetry spans, metrics and logs: names, labels, privacy rules, how to enable export |
+| [docs/SCENARIOS.md](docs/SCENARIOS.md) | Offline mode, fault injection and the incident scenarios |
 | [config/metrics.yaml](config/metrics.yaml) | Business glossary: approved metric, period and dimension definitions |
 | [docs/design-decisions.md](docs/design-decisions.md) | Product decisions: data access, PII, deletion, latency and cost, hosting, tone |
 
@@ -36,9 +38,10 @@ investigator, all runnable offline. See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_
 | High-stakes oversight | Implemented | Saved reports are author-only. Hard delete only after `interrupt()` shows the exact list and the user types `delete N`. Anything else cancels; a question typed there is answered next. Audit table. |
 | Resilience | Implemented | Client-side rate limiter (per-minute wait / per-day switch), circuit breakers, retries honouring `retryDelay`, model fallback chain, graceful degradation in every node, $1 per-question budget |
 | Observability | Implemented | OpenTelemetry traces (turn → node → model call / warehouse query, GenAI semantic conventions), metrics (turns, latency, model attempts, fallbacks, tokens, cost, breaker state, warehouse queries, SQL repairs, safety events) and logs with trace ids, exported over OTLP; no prompt or answer content unless switched on. Plus one JSON trace per turn with the message correspondence, keyed by the same trace id. `/trace [full]`, `/stats`, `/rate`. See [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md). |
+| Offline demo and incident scenarios | Implemented | `--offline` runs the whole agent without an API key: a simulated model answers from the golden trios and a simulated warehouse returns deterministic data, under the real router, breakers, firewall and telemetry. Fault injection (errors, latency, broken SQL) and four reproducible scenarios (`python -m retail_agent.sim`). See [docs/SCENARIOS.md](docs/SCENARIOS.md). |
 | Golden bucket | Implemented (seed set) | 17 analyst-style Question → SQL → Report trios, including typical executive questions (state spending, churn, a quarterly report). Embedding retrieval with a lexical fallback. Validation against the firewall and BigQuery. A business glossary (20 metric, period and dimension definitions) in every planner prompt, checked against the trios so the two cannot drift. |
 | Learning loop | Implemented + design | Per-user preference memory (screened), stated or learned: after 3 requests for the same presentation (tables, bullets, shorter, more depth, charts) the agent offers to remember it. Up-voted answers exported as golden candidates for analyst review. |
-| QA / evaluation | Implemented | 360 offline tests, run by CI on every push. Live evaluation harness: 39 cases (accuracy against SQL ground truth, safety, behaviour), including multi-turn follow-ups and reports. |
+| QA / evaluation | Implemented | 394 offline tests, run by CI on every push. Live evaluation harness: 39 cases (accuracy against SQL ground truth, safety, behaviour), including multi-turn follow-ups and reports. |
 | Persona / tone | Implemented + design | Persona as config, re-read every turn. Quality gate (lint + behavioural fixtures + optional judge) with promote / rollback. AppConfig + validator Lambda in production. |
 
 ## Setup
@@ -72,6 +75,7 @@ Any value can be overridden with an `AGENT_*` environment variable (see `.env.ex
 python -m retail_agent --user ceo          # all brands
 python -m retail_agent --user denim_mgr    # Levi's and Calvin Klein only
 python -m retail_agent --user outdoor_mgr  # Columbia and Carhartt only
+python -m retail_agent --offline           # no API key or cloud account: simulated model and data
 ```
 
 Users and their brands are in `config/users.yaml`. At sign-in the agent shows
@@ -245,7 +249,8 @@ The run exits non-zero when the accuracy or behaviour pass rate falls below `--m
 config/            settings, users and brand access, persona (+ history), business glossary
 data/golden_trios/ approved Question -> SQL -> Report trios (+ candidates/)
 data/eval/         evaluation cases
-docs/              architecture, technical design, product decisions
+docs/              architecture, technical design, observability, scenarios, product decisions
+scenarios/         reproducible incident scenarios (baseline -> fault -> recovery)
 src/retail_agent/
   agent/           graph (LangGraph), structured models, prompts, computed totals, live wiring
   safety/          input guard, SQL firewall, result guard, PII scrub
@@ -255,6 +260,9 @@ src/retail_agent/
   resilience.py    rate limiter, circuit breaker, error classification
   observability.py per-turn JSON traces, feedback, /stats metrics
   telemetry.py     OpenTelemetry spans, metrics and logs (OTLP)
+  offline.py       offline model and warehouse (no API key needed)
+  chaos.py         fault injection (model and warehouse errors, latency, broken SQL)
+  sim.py           incident scenario runner
   golden.py        golden bucket: retrieval, validation, candidates
   glossary.py      business glossary: prompt rendering, consistency check
   memory.py        per-user preference memory

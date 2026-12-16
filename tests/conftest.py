@@ -32,3 +32,11 @@ NOBODY = User(user_id="nobody", display_name="Nobody", role="unknown", brands=()
 @pytest.fixture
 def firewall() -> SQLFirewall:
     return SQLFirewall(SCHEMA, get_settings())
+
+
+@pytest.fixture
+def otel():
+    """In-memory OpenTelemetry providers; see tests/otel_support.py."""
+    from tests.otel_support import install
+
+    return install()

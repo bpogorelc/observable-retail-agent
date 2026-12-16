@@ -142,22 +142,26 @@ that every instrument uses only allow-listed labels.
 `src/retail_agent/offline.py`, selected by `AGENT_MODE=offline` (default in Docker) or
 `python -m retail_agent --offline`:
 
-- **OfflineModel** (implements `ChatModel`): for a plan, picks the closest golden trio with
-  the existing lexical retrieval and returns its approved SQL (the firewall still applies
-  brand scoping); answers are templated from the result rows, so they pass the figure check;
-  repairs return the original SQL. Token counts are estimated from text length and latency is
-  drawn from a seeded distribution, so metrics look realistic. Two named offline "models"
-  make failover visible.
-- **OfflineWarehouse** (implements `Warehouse`): parses the executed SQL with sqlglot,
-  takes the output column names and returns a seeded, deterministic DataFrame (categorical
-  columns from a fixed brand/category/month vocabulary, numeric columns from seeded ranges).
-  Bytes scanned are estimated from the tables referenced. No external database needed.
+- **OfflineModel** replaces one raw Gemini request, below the real `ModelRouter`, so
+  retries, breakers and fallback between the configured models work unchanged: for a plan,
+  it picks the closest golden trio with the existing lexical retrieval and returns its
+  approved SQL (the firewall still applies brand scoping); answers are a lead sentence plus
+  table markers, so every figure comes from the data; repairs return the approved SQL.
+  Token counts are estimated from text length and latency is drawn from a seeded
+  distribution, so metrics look realistic.
+- **OfflineBigQuery** replaces the Google BigQuery client, below the real `BigQueryClient`
+  (retries, breaker, error classification): parses the SQL with sqlglot, rejects unknown
+  columns, takes the output column names and returns a seeded, deterministic DataFrame
+  (categorical columns from a fixed brand/category/month vocabulary, numeric columns from
+  seeded ranges). Bytes scanned are estimated from the tables referenced.
 - Test: every golden trio runs end to end offline for every user without errors.
 
 ### WP4. Fault injection and scenarios, about 45 min
 
-- `src/retail_agent/chaos.py`: `FaultyModel` and `FaultyWarehouse` wrappers with fault types
-  `error(code, rate)`, `latency(seconds)`, `bad_sql(rate)`; seeded RNG, injectable clock.
+- `src/retail_agent/chaos.py`: `FaultyModelCall` and `FaultyWarehouseClient` wrappers around
+  the two replaced calls, with fault types `error(code, rate)`, `latency(seconds)`,
+  `bad_sql(rate)`; seeded RNG. A simulated clock lets `--fast` skip sleeps while backoff and
+  breaker cooldowns still behave as in real time.
 - `scenarios/*.yaml`: seed, traffic rate, question mix, phases (`baseline`, `fault`,
   `recovery`), expected alert and expected root cause.
 - Runner: `python -m retail_agent.sim run <scenario>` runs the offline agent in-process,
@@ -167,7 +171,7 @@ that every instrument uses only allow-listed labels.
 | Scenario | Fault | Expected alert | Root cause |
 |---|---|---|---|
 | `llm-primary-outage` | primary model 503 at 90 % | `LLMFallbackHigh` | `llm_provider_outage` |
-| `llm-latency` | primary model +20 s per call | `AgentLatencyHigh` | `llm_latency_degradation` |
+| `llm-latency` | primary model +12 s per call | `AgentLatencyHigh` | `llm_latency_degradation` |
 | `warehouse-outage` | warehouse 503 | `WarehouseErrors` | `warehouse_outage` |
 | `sql-regression` | 50 % of generated SQL broken | `SQLRepairRateHigh` | `sql_generation_regression` |
 
@@ -253,7 +257,7 @@ number is rejected.
 |---|---|---|---|
 | 0 | Repository cleanup (done) | — | Initial import |
 | 1 | WP1 + WP2 (done) | 2 h 15 | `Add OpenTelemetry traces, metrics and logs` |
-| 2 | WP3 + WP4 | 1 h 45 | `Add offline mode, fault injection and incident scenarios` |
+| 2 | WP3 + WP4 (done) | 1 h 45 | `Add offline mode, fault injection and incident scenarios` |
 | 3 | WP5 | 2 h | `Add Docker Compose Grafana stack with dashboards and alerts` |
 | 4 | WP6 | 1 h 30 | `Add automated incident investigator` |
 | 5 | WP7 | 45 min | `Document observability, scenarios and investigator` |

@@ -8,14 +8,8 @@ import logging
 import re
 
 import pytest
-from opentelemetry import metrics, trace
 from opentelemetry.sdk.logs import LoggerProvider
 from opentelemetry.sdk.logs.export import InMemoryLogRecordExporter, SimpleLogRecordProcessor
-from opentelemetry.sdk.metrics import MeterProvider
-from opentelemetry.sdk.metrics.export import InMemoryMetricReader
-from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import SimpleSpanProcessor
-from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import StatusCode
 
 from retail_agent import telemetry
@@ -24,51 +18,9 @@ from retail_agent.llm import LLMError, LLMResponse, ModelRouter
 from retail_agent.observability import TraceStore, new_trace_id
 from retail_agent.resilience import CircuitBreaker, RateLimiter
 from retail_agent.tools.bigquery import QueryError, QueryErrorKind
+from tests.otel_support import _METRICS, _SPANS, points, spans_named, total
 from tests.test_graph import REVENUE, analysis_plan, make, run
 from tests.test_resilience import APIError, F, FakeClock, P, S, router
-
-# Global providers can be set only once per process: install them on first use.
-_SPANS = InMemorySpanExporter()
-_METRICS = InMemoryMetricReader()
-_installed = False
-
-
-@pytest.fixture
-def otel():
-    global _installed
-    if not _installed:
-        tp = TracerProvider()
-        tp.add_span_processor(SimpleSpanProcessor(_SPANS))
-        trace.set_tracer_provider(tp)
-        metrics.set_meter_provider(MeterProvider(metric_readers=[_METRICS]))
-        _installed = True
-    _SPANS.clear()
-    return _SPANS
-
-
-def spans_named(prefix: str):
-    return [s for s in _SPANS.get_finished_spans() if s.name.startswith(prefix)]
-
-
-def points(name: str) -> list:
-    out = []
-    data = _METRICS.get_metrics_data()
-    for rm in data.resource_metrics if data else []:
-        for sm in rm.scope_metrics:
-            for m in sm.metrics:
-                if m.name == name:
-                    out += list(m.data.data_points)
-    return out
-
-
-def total(name: str, **attrs) -> float:
-    """Sum of counter values, or histogram counts, over points matching attrs."""
-    value = 0.0
-    for p in points(name):
-        if all(p.attributes.get(k) == v for k, v in attrs.items()):
-            value += getattr(p, "value", None) if hasattr(p, "value") else p.count
-    return value
-
 
 # ------------------------------------------------------------------ spans
 

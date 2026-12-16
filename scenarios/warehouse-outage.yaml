@@ -1,0 +1,18 @@
+name: warehouse-outage
+description: |
+  The data warehouse returns 503 for every query. Transport retries fail, the
+  warehouse circuit breaker opens, and analysis questions cannot be answered.
+seed: 13
+rate_per_min: 12
+phases:
+  - name: baseline
+    duration_s: 180
+  - name: fault
+    duration_s: 360
+    faults:
+      - {target: warehouse, type: error, code: 503, rate: 1.0}
+  - name: recovery
+    duration_s: 180
+expect:
+  alert: WarehouseErrors
+  root_cause: warehouse_outage

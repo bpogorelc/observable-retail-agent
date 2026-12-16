@@ -1,0 +1,19 @@
+name: llm-primary-outage
+description: |
+  The primary model provider returns 503 for 90 % of requests. Retries fail,
+  the primary's circuit breaker opens and the fallback model answers: users
+  still get answers, but slower, and every call now depends on one model.
+seed: 11
+rate_per_min: 12
+phases:
+  - name: baseline
+    duration_s: 180
+  - name: fault
+    duration_s: 360
+    faults:
+      - {target: llm, type: error, code: 503, rate: 0.9, model: primary}
+  - name: recovery
+    duration_s: 180
+expect:
+  alert: LLMFallbackHigh
+  root_cause: llm_provider_outage
