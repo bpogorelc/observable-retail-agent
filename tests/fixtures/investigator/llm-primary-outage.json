@@ -1,0 +1,1051 @@
+{
+ "alert": "LLMFallbackHigh",
+ "labels": {},
+ "incident": [
+  1797454264.0,
+  1797454564.0
+ ],
+ "baseline": [
+  1797453664.0,
+  1797454264.0
+ ],
+ "responses": {
+  "prometheus:sum(increase(agent_turns_total[300s]))": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797454564,
+        "58.94169176205172"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:sum(increase(agent_turns_total[600s]))": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797454264,
+        "9.929906499093104"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:(sum(increase(agent_turns_total{outcome=\"error\"}[300s])) or vector(0)) / clamp_min(sum(increase(agent_turns_total[300s])), 1)": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797454564,
+        "0"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:(sum(increase(agent_turns_total{outcome=\"error\"}[600s])) or vector(0)) / clamp_min(sum(increase(agent_turns_total[600s])), 1)": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797454264,
+        "0"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:histogram_quantile(0.95, sum by (le) (increase(agent_turn_duration_seconds_bucket[300s])))": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797454564,
+        "6.374999999999987"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:histogram_quantile(0.95, sum by (le) (increase(agent_turn_duration_seconds_bucket[600s])))": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797454264,
+        "1.9732591038483362"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:max((sum by (model) (increase(agent_llm_attempts_total{result!=\"ok\"}[300s])) or sum by (model) (increase(agent_llm_attempts_total[300s])) * 0) / clamp_min(sum by (model) (increase(agent_llm_attempts_total[300s])), 1))": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797454564,
+        "0.3349447007926469"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:max((sum by (model) (increase(agent_llm_attempts_total{result!=\"ok\"}[600s])) or sum by (model) (increase(agent_llm_attempts_total[600s])) * 0) / clamp_min(sum by (model) (increase(agent_llm_attempts_total[600s])), 1))": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797454264,
+        "0"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:sum by (model, result) (increase(agent_llm_attempts_total[300s]))": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {
+        "model": "gemini-3.5-flash-lite",
+        "result": "ok"
+       },
+       "value": [
+        1797454564,
+        "44.71438685397027"
+       ]
+      },
+      {
+       "metric": {
+        "model": "gemini-3.5-flash-lite",
+        "result": "transient"
+       },
+       "value": [
+        1797454564,
+        "22.519701660568533"
+       ]
+      },
+      {
+       "metric": {
+        "model": "gemini-3.8-flash",
+        "result": "ok"
+       },
+       "value": [
+        1797454564,
+        "0"
+       ]
+      },
+      {
+       "metric": {
+        "model": "gemini-3.1-flash-lite",
+        "result": "ok"
+       },
+       "value": [
+        1797454564,
+        "61.50594866350238"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:(sum(increase(agent_llm_fallbacks_total[300s])) or vector(0)) / clamp_min(sum(increase(gen_ai_client_operation_duration_seconds_count[300s])), 1)": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797454564,
+        "0.5790411823109427"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:(sum(increase(agent_llm_fallbacks_total[600s])) or vector(0)) / clamp_min(sum(increase(gen_ai_client_operation_duration_seconds_count[600s])), 1)": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797454264,
+        "0"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:histogram_quantile(0.95, sum by (le) (increase(gen_ai_client_operation_duration_seconds_bucket[300s])))": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797454564,
+        "2.7242097838569754"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:histogram_quantile(0.95, sum by (le) (increase(gen_ai_client_operation_duration_seconds_bucket[600s])))": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797454264,
+        "1.1999999999999986"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:(sum(increase(agent_warehouse_queries_total{status=\"error\", error_kind=~\"transient|auth|unknown\"}[300s])) or vector(0)) / clamp_min(sum(increase(agent_warehouse_queries_total[300s])), 1)": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797454564,
+        "0"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:(sum(increase(agent_warehouse_queries_total{status=\"error\", error_kind=~\"transient|auth|unknown\"}[600s])) or vector(0)) / clamp_min(sum(increase(agent_warehouse_queries_total[600s])), 1)": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797454264,
+        "0"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:(sum(increase(agent_sql_repair_rounds_count[300s])) - sum(increase(agent_sql_repair_rounds_bucket{le=~\"0|0.0\"}[300s]))) / clamp_min(sum(increase(agent_sql_repair_rounds_count[300s])), 1)": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797454564,
+        "0"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:(sum(increase(agent_sql_repair_rounds_count[600s])) - sum(increase(agent_sql_repair_rounds_bucket{le=~\"0|0.0\"}[600s]))) / clamp_min(sum(increase(agent_sql_repair_rounds_count[600s])), 1)": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797454264,
+        "0"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:max by (dependency) (max_over_time(agent_circuit_breaker_state[300s]))": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {
+        "dependency": "bigquery"
+       },
+       "value": [
+        1797454564,
+        "0"
+       ]
+      },
+      {
+       "metric": {
+        "dependency": "llm:gemini-3.5-flash-lite"
+       },
+       "value": [
+        1797454564,
+        "2"
+       ]
+      },
+      {
+       "metric": {
+        "dependency": "llm:gemini-3.8-flash"
+       },
+       "value": [
+        1797454564,
+        "0"
+       ]
+      },
+      {
+       "metric": {
+        "dependency": "llm:gemini-3.1-flash-lite"
+       },
+       "value": [
+        1797454564,
+        "0"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:max by (dependency) (max_over_time(agent_circuit_breaker_state[600s]))": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {
+        "dependency": "bigquery"
+       },
+       "value": [
+        1797454264,
+        "0"
+       ]
+      },
+      {
+       "metric": {
+        "dependency": "llm:gemini-3.5-flash-lite"
+       },
+       "value": [
+        1797454264,
+        "0"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "loki:sum(count_over_time({service_name=\"retail-agent\"} | severity_text=~\"WARNING|ERROR|CRITICAL\" [300s]))": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797454564,
+        "10"
+       ]
+      }
+     ],
+     "stats": {
+      "summary": {
+       "bytesProcessedPerSecond": 6767255,
+       "linesProcessedPerSecond": 37798,
+       "totalBytesProcessed": 43326,
+       "totalLinesProcessed": 242,
+       "execTime": 0.0064023,
+       "queueTime": 5.45e-05,
+       "subqueries": 0,
+       "totalEntriesReturned": 1,
+       "splits": 0,
+       "shards": 1,
+       "totalPostFilterLines": 10,
+       "totalStructuredMetadataBytesProcessed": 29088
+      },
+      "querier": {
+       "store": {
+        "totalChunksRef": 0,
+        "totalChunksDownloaded": 0,
+        "chunksDownloadTime": 0,
+        "queryReferencedStructuredMetadata": false,
+        "chunk": {
+         "headChunkBytes": 0,
+         "headChunkLines": 0,
+         "decompressedBytes": 0,
+         "decompressedLines": 0,
+         "compressedBytes": 0,
+         "totalDuplicates": 0,
+         "postFilterLines": 0,
+         "headChunkStructuredMetadataBytes": 0,
+         "decompressedStructuredMetadataBytes": 0
+        },
+        "chunkRefsFetchTime": 0,
+        "congestionControlLatency": 0,
+        "pipelineWrapperFilteredLines": 0
+       }
+      },
+      "ingester": {
+       "totalReached": 1,
+       "totalChunksMatched": 1,
+       "totalBatches": 2,
+       "totalLinesSent": 10,
+       "store": {
+        "totalChunksRef": 0,
+        "totalChunksDownloaded": 0,
+        "chunksDownloadTime": 0,
+        "queryReferencedStructuredMetadata": true,
+        "chunk": {
+         "headChunkBytes": 43326,
+         "headChunkLines": 242,
+         "decompressedBytes": 0,
+         "decompressedLines": 0,
+         "compressedBytes": 0,
+         "totalDuplicates": 0,
+         "postFilterLines": 10,
+         "headChunkStructuredMetadataBytes": 29088,
+         "decompressedStructuredMetadataBytes": 0
+        },
+        "chunkRefsFetchTime": 278600,
+        "congestionControlLatency": 0,
+        "pipelineWrapperFilteredLines": 0
+       }
+      },
+      "cache": {
+       "chunk": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "index": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "result": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "statsResult": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "volumeResult": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "seriesResult": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "labelResult": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "instantMetricResult": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       }
+      },
+      "index": {
+       "totalChunks": 0,
+       "postFilterChunks": 0,
+       "shardsDuration": 0,
+       "usedBloomFilters": false
+      }
+     }
+    }
+   }
+  ],
+  "loki:{service_name=\"retail-agent\"} | severity_text=~\"WARNING|ERROR|CRITICAL\"": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "streams",
+     "result": [
+      {
+       "stream": {
+        "agent_mode": "offline",
+        "dependency": "llm:gemini-3.5-flash-lite",
+        "deployment_environment_name": "docker",
+        "detected_level": "WARNING",
+        "event": "circuit.opened",
+        "failures": "3",
+        "flags": "3",
+        "logger_name": "retail_agent.resilience",
+        "observed_timestamp": "1797454405527596082",
+        "scope_name": "retail_agent",
+        "service_instance_id": "ec750405-b774-427b-80f5-697cc90aa6dd",
+        "service_name": "retail-agent",
+        "service_version": "0.1.0",
+        "severity_number": "13",
+        "severity_text": "WARNING",
+        "span_id": "80d6c55b2bb9af9b",
+        "telemetry_sdk_language": "python",
+        "telemetry_sdk_name": "opentelemetry",
+        "telemetry_sdk_version": "1.46.1",
+        "trace_id": "a681c401de92329dd626d194b65d6b78"
+       },
+       "values": [
+        [
+         "1797454405527470592",
+         "circuit.opened name=llm:gemini-3.5-flash-lite failures=3"
+        ]
+       ]
+      },
+      {
+       "stream": {
+        "agent_mode": "offline",
+        "dependency": "llm:gemini-3.5-flash-lite",
+        "deployment_environment_name": "docker",
+        "detected_level": "WARNING",
+        "event": "circuit.opened",
+        "failures": "3",
+        "flags": "3",
+        "logger_name": "retail_agent.resilience",
+        "observed_timestamp": "1797454548977180771",
+        "scope_name": "retail_agent",
+        "service_instance_id": "ec750405-b774-427b-80f5-697cc90aa6dd",
+        "service_name": "retail-agent",
+        "service_version": "0.1.0",
+        "severity_number": "13",
+        "severity_text": "WARNING",
+        "span_id": "ef6d31d311523754",
+        "telemetry_sdk_language": "python",
+        "telemetry_sdk_name": "opentelemetry",
+        "telemetry_sdk_version": "1.46.1",
+        "trace_id": "15cd83454a6dcfaaea00d6f09afb3380"
+       },
+       "values": [
+        [
+         "1797454548977049856",
+         "circuit.opened name=llm:gemini-3.5-flash-lite failures=3"
+        ]
+       ]
+      },
+      {
+       "stream": {
+        "agent_mode": "offline",
+        "dependency": "llm:gemini-3.5-flash-lite",
+        "deployment_environment_name": "docker",
+        "detected_level": "WARNING",
+        "event": "circuit.opened",
+        "failures": "4",
+        "flags": "3",
+        "logger_name": "retail_agent.resilience",
+        "observed_timestamp": "1797454470761449266",
+        "scope_name": "retail_agent",
+        "service_instance_id": "ec750405-b774-427b-80f5-697cc90aa6dd",
+        "service_name": "retail-agent",
+        "service_version": "0.1.0",
+        "severity_number": "13",
+        "severity_text": "WARNING",
+        "span_id": "372030f70534b106",
+        "telemetry_sdk_language": "python",
+        "telemetry_sdk_name": "opentelemetry",
+        "telemetry_sdk_version": "1.46.1",
+        "trace_id": "0ba8b9e6862ce1af852b00d214b6d8e5"
+       },
+       "values": [
+        [
+         "1797454470761337088",
+         "circuit.opened name=llm:gemini-3.5-flash-lite failures=4"
+        ]
+       ]
+      },
+      {
+       "stream": {
+        "agent_mode": "offline",
+        "deployment_environment_name": "docker",
+        "detected_level": "WARNING",
+        "error_type": "transient",
+        "event": "llm.call_failed",
+        "flags": "3",
+        "logger_name": "retail_agent.llm",
+        "model": "gemini-3.5-flash-lite",
+        "observed_timestamp": "1797454397268554777",
+        "scope_name": "retail_agent",
+        "service_instance_id": "ec750405-b774-427b-80f5-697cc90aa6dd",
+        "service_name": "retail-agent",
+        "service_version": "0.1.0",
+        "severity_number": "13",
+        "severity_text": "WARNING",
+        "span_id": "66ddc4cc554a81cf",
+        "telemetry_sdk_language": "python",
+        "telemetry_sdk_name": "opentelemetry",
+        "telemetry_sdk_version": "1.46.1",
+        "trace_id": "3e60d0b221a8e9991e30b23f34e8268d"
+       },
+       "values": [
+        [
+         "1797454397268434432",
+         "llm.call_failed model=gemini-3.5-flash-lite error=503 UNAVAILABLE. The model is overloaded (injected)"
+        ]
+       ]
+      },
+      {
+       "stream": {
+        "agent_mode": "offline",
+        "deployment_environment_name": "docker",
+        "detected_level": "WARNING",
+        "error_type": "transient",
+        "event": "llm.call_failed",
+        "flags": "3",
+        "logger_name": "retail_agent.llm",
+        "model": "gemini-3.5-flash-lite",
+        "observed_timestamp": "1797454401582136976",
+        "scope_name": "retail_agent",
+        "service_instance_id": "ec750405-b774-427b-80f5-697cc90aa6dd",
+        "service_name": "retail-agent",
+        "service_version": "0.1.0",
+        "severity_number": "13",
+        "severity_text": "WARNING",
+        "span_id": "2fdbdf5861e8a043",
+        "telemetry_sdk_language": "python",
+        "telemetry_sdk_name": "opentelemetry",
+        "telemetry_sdk_version": "1.46.1",
+        "trace_id": "3e60d0b221a8e9991e30b23f34e8268d"
+       },
+       "values": [
+        [
+         "1797454401581975296",
+         "llm.call_failed model=gemini-3.5-flash-lite error=503 UNAVAILABLE. The model is overloaded (injected)"
+        ]
+       ]
+      },
+      {
+       "stream": {
+        "agent_mode": "offline",
+        "deployment_environment_name": "docker",
+        "detected_level": "WARNING",
+        "error_type": "transient",
+        "event": "llm.call_failed",
+        "flags": "3",
+        "logger_name": "retail_agent.llm",
+        "model": "gemini-3.5-flash-lite",
+        "observed_timestamp": "1797454405527772882",
+        "scope_name": "retail_agent",
+        "service_instance_id": "ec750405-b774-427b-80f5-697cc90aa6dd",
+        "service_name": "retail-agent",
+        "service_version": "0.1.0",
+        "severity_number": "13",
+        "severity_text": "WARNING",
+        "span_id": "80d6c55b2bb9af9b",
+        "telemetry_sdk_language": "python",
+        "telemetry_sdk_name": "opentelemetry",
+        "telemetry_sdk_version": "1.46.1",
+        "trace_id": "a681c401de92329dd626d194b65d6b78"
+       },
+       "values": [
+        [
+         "1797454405527682560",
+         "llm.call_failed model=gemini-3.5-flash-lite error=503 UNAVAILABLE. The model is overloaded (injected)"
+        ]
+       ]
+      },
+      {
+       "stream": {
+        "agent_mode": "offline",
+        "deployment_environment_name": "docker",
+        "detected_level": "WARNING",
+        "error_type": "transient",
+        "event": "llm.call_failed",
+        "flags": "3",
+        "logger_name": "retail_agent.llm",
+        "model": "gemini-3.5-flash-lite",
+        "observed_timestamp": "1797454470761563966",
+        "scope_name": "retail_agent",
+        "service_instance_id": "ec750405-b774-427b-80f5-697cc90aa6dd",
+        "service_name": "retail-agent",
+        "service_version": "0.1.0",
+        "severity_number": "13",
+        "severity_text": "WARNING",
+        "span_id": "372030f70534b106",
+        "telemetry_sdk_language": "python",
+        "telemetry_sdk_name": "opentelemetry",
+        "telemetry_sdk_version": "1.46.1",
+        "trace_id": "0ba8b9e6862ce1af852b00d214b6d8e5"
+       },
+       "values": [
+        [
+         "1797454470761517056",
+         "llm.call_failed model=gemini-3.5-flash-lite error=503 UNAVAILABLE. The model is overloaded (injected)"
+        ]
+       ]
+      },
+      {
+       "stream": {
+        "agent_mode": "offline",
+        "deployment_environment_name": "docker",
+        "detected_level": "WARNING",
+        "error_type": "transient",
+        "event": "llm.call_failed",
+        "flags": "3",
+        "logger_name": "retail_agent.llm",
+        "model": "gemini-3.5-flash-lite",
+        "observed_timestamp": "1797454540832381291",
+        "scope_name": "retail_agent",
+        "service_instance_id": "ec750405-b774-427b-80f5-697cc90aa6dd",
+        "service_name": "retail-agent",
+        "service_version": "0.1.0",
+        "severity_number": "13",
+        "severity_text": "WARNING",
+        "span_id": "129c51e9fc052733",
+        "telemetry_sdk_language": "python",
+        "telemetry_sdk_name": "opentelemetry",
+        "telemetry_sdk_version": "1.46.1",
+        "trace_id": "3e7f1d14ffda7b75ab40ade2cd100800"
+       },
+       "values": [
+        [
+         "1797454540832228096",
+         "llm.call_failed model=gemini-3.5-flash-lite error=503 UNAVAILABLE. The model is overloaded (injected)"
+        ]
+       ]
+      },
+      {
+       "stream": {
+        "agent_mode": "offline",
+        "deployment_environment_name": "docker",
+        "detected_level": "WARNING",
+        "error_type": "transient",
+        "event": "llm.call_failed",
+        "flags": "3",
+        "logger_name": "retail_agent.llm",
+        "model": "gemini-3.5-flash-lite",
+        "observed_timestamp": "1797454545021109385",
+        "scope_name": "retail_agent",
+        "service_instance_id": "ec750405-b774-427b-80f5-697cc90aa6dd",
+        "service_name": "retail-agent",
+        "service_version": "0.1.0",
+        "severity_number": "13",
+        "severity_text": "WARNING",
+        "span_id": "70f3b353a0bca30b",
+        "telemetry_sdk_language": "python",
+        "telemetry_sdk_name": "opentelemetry",
+        "telemetry_sdk_version": "1.46.1",
+        "trace_id": "3e7f1d14ffda7b75ab40ade2cd100800"
+       },
+       "values": [
+        [
+         "1797454545020976384",
+         "llm.call_failed model=gemini-3.5-flash-lite error=503 UNAVAILABLE. The model is overloaded (injected)"
+        ]
+       ]
+      },
+      {
+       "stream": {
+        "agent_mode": "offline",
+        "deployment_environment_name": "docker",
+        "detected_level": "WARNING",
+        "error_type": "transient",
+        "event": "llm.call_failed",
+        "flags": "3",
+        "logger_name": "retail_agent.llm",
+        "model": "gemini-3.5-flash-lite",
+        "observed_timestamp": "1797454548977311771",
+        "scope_name": "retail_agent",
+        "service_instance_id": "ec750405-b774-427b-80f5-697cc90aa6dd",
+        "service_name": "retail-agent",
+        "service_version": "0.1.0",
+        "severity_number": "13",
+        "severity_text": "WARNING",
+        "span_id": "ef6d31d311523754",
+        "telemetry_sdk_language": "python",
+        "telemetry_sdk_name": "opentelemetry",
+        "telemetry_sdk_version": "1.46.1",
+        "trace_id": "15cd83454a6dcfaaea00d6f09afb3380"
+       },
+       "values": [
+        [
+         "1797454548977259520",
+         "llm.call_failed model=gemini-3.5-flash-lite error=503 UNAVAILABLE. The model is overloaded (injected)"
+        ]
+       ]
+      }
+     ],
+     "stats": {
+      "summary": {
+       "bytesProcessedPerSecond": 4974396,
+       "linesProcessedPerSecond": 27784,
+       "totalBytesProcessed": 43326,
+       "totalLinesProcessed": 242,
+       "execTime": 0.00871,
+       "queueTime": 0.000346,
+       "subqueries": 0,
+       "totalEntriesReturned": 10,
+       "splits": 0,
+       "shards": 1,
+       "totalPostFilterLines": 10,
+       "totalStructuredMetadataBytesProcessed": 29088
+      },
+      "querier": {
+       "store": {
+        "totalChunksRef": 0,
+        "totalChunksDownloaded": 0,
+        "chunksDownloadTime": 0,
+        "queryReferencedStructuredMetadata": false,
+        "chunk": {
+         "headChunkBytes": 0,
+         "headChunkLines": 0,
+         "decompressedBytes": 0,
+         "decompressedLines": 0,
+         "compressedBytes": 0,
+         "totalDuplicates": 0,
+         "postFilterLines": 0,
+         "headChunkStructuredMetadataBytes": 0,
+         "decompressedStructuredMetadataBytes": 0
+        },
+        "chunkRefsFetchTime": 0,
+        "congestionControlLatency": 0,
+        "pipelineWrapperFilteredLines": 0
+       }
+      },
+      "ingester": {
+       "totalReached": 1,
+       "totalChunksMatched": 1,
+       "totalBatches": 2,
+       "totalLinesSent": 10,
+       "store": {
+        "totalChunksRef": 0,
+        "totalChunksDownloaded": 0,
+        "chunksDownloadTime": 0,
+        "queryReferencedStructuredMetadata": true,
+        "chunk": {
+         "headChunkBytes": 43326,
+         "headChunkLines": 242,
+         "decompressedBytes": 0,
+         "decompressedLines": 0,
+         "compressedBytes": 0,
+         "totalDuplicates": 0,
+         "postFilterLines": 10,
+         "headChunkStructuredMetadataBytes": 29088,
+         "decompressedStructuredMetadataBytes": 0
+        },
+        "chunkRefsFetchTime": 252400,
+        "congestionControlLatency": 0,
+        "pipelineWrapperFilteredLines": 0
+       }
+      },
+      "cache": {
+       "chunk": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "index": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "result": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "statsResult": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "volumeResult": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "seriesResult": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "labelResult": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "instantMetricResult": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       }
+      },
+      "index": {
+       "totalChunks": 0,
+       "postFilterChunks": 0,
+       "shardsDuration": 0,
+       "usedBloomFilters": false
+      }
+     }
+    }
+   }
+  ],
+  "tempo:{ resource.service.name = \"retail-agent\" && (status = error || (name = \"agent.turn\" && duration > 30s)) }": [
+   {
+    "traces": [],
+    "metrics": {
+     "inspectedBytes": "3953574",
+     "completedJobs": 3,
+     "totalJobs": 3
+    }
+   }
+  ]
+ }
+}

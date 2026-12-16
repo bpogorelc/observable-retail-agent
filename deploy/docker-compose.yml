@@ -5,7 +5,8 @@
 #   open http://localhost:3000
 #
 # Only Grafana (3000) and the collector's OTLP/HTTP port (4318, for a locally
-# running agent) are published, on localhost only. Data is not persisted.
+# running agent) are published, on localhost only. Data is not persisted, except
+# investigation reports, written to ../var/investigations on the host.
 
 name: retail-agent-observability
 
@@ -55,6 +56,7 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_VIEWERS_CAN_EDIT: "true"  # Explore for anonymous viewers (local stack); nothing can be saved
       GF_USERS_DEFAULT_THEME: light
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/agent-overview.json
@@ -71,6 +73,36 @@ services:
       interval: 10s
       start_period: 180s  # first start runs the database migrations
       retries: 6
+    restart: unless-stopped
+
+  # Receives Grafana alert webhooks, investigates and writes a report. Read-only
+  # towards the backends; posts one annotation per investigation to Grafana.
+  investigator:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: observable-retail-agent:local
+    entrypoint: ["python", "-m", "retail_agent.investigator"]
+    command: ["serve"]
+    environment:
+      PROMETHEUS_URL: http://prometheus:9090
+      LOKI_URL: http://loki:3100
+      TEMPO_URL: http://tempo:3200
+      GRAFANA_URL: http://grafana:3000
+      GRAFANA_PUBLIC_URL: http://localhost:3000
+      GRAFANA_USER: admin
+      GRAFANA_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      INVESTIGATIONS_DIR: /app/var/investigations
+      INVESTIGATOR_RECORD_DIR: ${INVESTIGATOR_RECORD_DIR:-}  # set to save replayable fixtures
+      # Optional LLM-written summary; taken from your shell, never from a file.
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+    volumes:
+      - ../var/investigations:/app/var/investigations
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=2)"]
+      interval: 10s
+      retries: 3
+    depends_on: [prometheus, loki, tempo]
     restart: unless-stopped
 
   # Scenario runner (not started by `up`):

@@ -46,6 +46,23 @@
           "matchAny": true,
           "limit": 100
         }
+      },
+      {
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "iconColor": "orange",
+        "name": "Investigations",
+        "target": {
+          "type": "tags",
+          "tags": [
+            "rca"
+          ],
+          "matchAny": true,
+          "limit": 100
+        }
       }
     ]
   },

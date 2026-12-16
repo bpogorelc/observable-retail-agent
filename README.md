@@ -17,8 +17,9 @@ users).
 
 It is instrumented with OpenTelemetry, runs fully offline (no API key), ships
 reproducible incident scenarios with fault injection, and comes with a local
-Grafana stack (Prometheus, Tempo, Loki, dashboards and alerts). Next up: an AI
-incident investigator.
+Grafana stack (Prometheus, Tempo, Loki, dashboards and alerts). When an alert
+fires, an automated incident investigator reads the metrics, logs and traces,
+names the likely root cause and writes a cited report.
 See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 
 | Document | Contents |
@@ -160,7 +161,7 @@ What happened behind that answer, all visible in `/trace cf036fab4eac`:
 Runs offline: no API key or cloud account needed, only Docker.
 
 ```bash
-docker compose -f deploy/docker-compose.yml up -d                              # make up
+docker compose -f deploy/docker-compose.yml up -d --build                      # make up
 docker compose -f deploy/docker-compose.yml run --rm --build sim run llm-latency    # make scenario S=llm-latency
 docker compose -f deploy/docker-compose.yml down -v                            # make down
 ```
@@ -182,6 +183,39 @@ The first start takes a few minutes while Grafana sets up its database. A scenar
 about 12 minutes in real time; its alert fires about 3 minutes into the fault phase and
 resolves during recovery. To send the chat's own telemetry to the stack, run it locally with
 `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318`.
+
+### Incident investigator
+
+Every alert notifies the `investigator` service (Grafana webhook contact point). For each
+newly firing alert it:
+
+1. takes the incident window (5 minutes before the alert fired until now) and the 10 minutes
+   before it as a baseline;
+2. runs a fixed pack of read-only queries: PromQL for error ratio, latency, failing model
+   requests by model, fallbacks, circuit breakers, warehouse errors and SQL repairs; LogQL
+   for the most frequent warning and error events; TraceQL for example failed or slow turns.
+   Each result is an evidence item (`E1`, `E2`, ...) with its baseline and an Explore link;
+3. ranks four root causes (model provider outage, slow model, warehouse outage, SQL
+   generation regression) with a small rule table, or answers `unknown` when traffic is too
+   low or nothing matches well;
+4. writes `var/investigations/<id>.md` and posts an `rca` annotation (orange) on both
+   dashboards with the verdict, confidence and top evidence.
+
+With `GOOGLE_API_KEY` set in your shell before `up`, Gemini also writes a short summary.
+It is kept only if every finding cites evidence and every number in it appears in the
+evidence; otherwise the report stays rule-based. The investigator never changes anything:
+it recommends next steps.
+
+```bash
+# investigate on demand, over the last 15 minutes
+docker compose -f deploy/docker-compose.yml exec investigator python -m retail_agent.investigator run --since 15m
+# offline, from a recorded incident (no Docker needed)
+python -m retail_agent.investigator replay tests/fixtures/investigator/llm-primary-outage.json
+```
+
+`tests/fixtures/investigator/` holds the raw backend responses recorded during a real-time
+run of each scenario. To record new ones, start the stack with
+`INVESTIGATOR_RECORD_DIR=/app/var/investigations/fixtures` and run the scenario.
 
 ## Operating tools
 
@@ -280,7 +314,7 @@ config/            settings, users and brand access, persona (+ history), busine
 data/golden_trios/ approved Question -> SQL -> Report trios (+ candidates/)
 data/eval/         evaluation cases
 docs/              architecture, technical design, observability, scenarios, runbook, product decisions
-deploy/            Docker Compose stack: collector, Prometheus, Tempo, Loki, Grafana (dashboards, alerts)
+deploy/            Docker Compose stack: collector, Prometheus, Tempo, Loki, Grafana (dashboards, alerts), investigator
 scenarios/         reproducible incident scenarios (baseline -> fault -> recovery)
 src/retail_agent/
   agent/           graph (LangGraph), structured models, prompts, computed totals, live wiring
@@ -294,6 +328,7 @@ src/retail_agent/
   offline.py       offline model and warehouse (no API key needed)
   chaos.py         fault injection (model and warehouse errors, latency, broken SQL)
   sim.py           incident scenario runner
+  investigator/    incident investigator: evidence queries, root-cause rules, report, webhook
   golden.py        golden bucket: retrieval, validation, candidates
   glossary.py      business glossary: prompt rendering, consistency check
   memory.py        per-user preference memory
@@ -302,5 +337,5 @@ src/retail_agent/
   cli.py           chat interface
 tests/             offline test suite
 .github/workflows/ CI (lint + tests) and the manual live evaluation
-var/               runtime state (git-ignored): reports DB, traces, memory, quota, eval results
+var/               runtime state (git-ignored): reports DB, traces, memory, quota, eval results, investigations
 ```

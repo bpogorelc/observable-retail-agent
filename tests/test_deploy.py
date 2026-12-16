@@ -14,6 +14,7 @@ from opentelemetry.sdk.metrics.export import Histogram, Sum
 
 from retail_agent import telemetry
 from retail_agent.config import get_settings
+from retail_agent.investigator.evidence import query_pack
 from retail_agent.sim import Simulator, load_scenario
 from tests.otel_support import _METRICS
 
@@ -45,6 +46,7 @@ def _prometheus_queries() -> list[tuple[str, str]]:
             for q in rule["data"]:
                 if q["datasourceUid"] == "prometheus":
                     out.append((f"alert {rule['title']}", q["model"]["expr"]))
+    out += [("investigator", expr.format(w=600)) for expr in query_pack()]
     return out
 
 
@@ -130,3 +132,16 @@ def test_compose_pins_images_publishes_on_localhost_and_keeps_secrets_out():
         assert "env_file" not in svc, f"{name}: the stack runs offline and needs no secrets"
     ignored = (ROOT / ".dockerignore").read_text(encoding="utf-8").split()
     assert ".env" in ignored and "var" in ignored
+
+
+def test_alerts_notify_the_investigator():
+    compose = _yaml(DEPLOY / "docker-compose.yml")
+    notif = _yaml(DEPLOY / "grafana/provisioning/alerting/notifications.yaml")
+    (point,) = notif["contactPoints"]
+    (receiver,) = point["receivers"]
+    assert receiver["type"] == "webhook"
+    assert receiver["settings"]["url"] == "http://investigator:8080/alerts"
+    assert notif["policies"][0]["receiver"] == point["name"]
+    inv = compose["services"]["investigator"]
+    assert inv["command"] == ["serve"] and "ports" not in inv  # reachable from Grafana only
+    assert inv["environment"]["GOOGLE_API_KEY"] == "${GOOGLE_API_KEY:-}"  # optional, from the shell

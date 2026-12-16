@@ -76,6 +76,19 @@ the same seed gives the same run. Reported model latency is the simulated one in
 Run in real time against the Grafana stack to see alerts fire (their `for` windows are
 minutes).
 
+### Investigation
+
+When the expected alert fires, the incident investigator (README, *Incident investigator*)
+names the root cause in the last column. In the recorded real-time runs it did so for all
+four scenarios with confidence 100 %, citing:
+
+| Scenario | Evidence it cites (incident vs baseline) |
+|---|---|
+| `llm-primary-outage` | 33.5 % of the primary's requests failing (0 %), 57.9 % of calls answered by the fallback (0 %), primary breaker open |
+| `llm-latency` | model call p95 28.0 s (1.0 s) with no failed requests, turn p95 42.0 s |
+| `warehouse-outage` | 62.9 % of warehouse queries failing (0 %), warehouse breaker open |
+| `sql-regression` | 38.0 % of analysis turns needing SQL repair (0 %), models and warehouse healthy |
+
 ## Tests
 
 - `tests/test_offline.py`: every golden question is answered offline for every user with
@@ -85,3 +98,6 @@ minutes).
   errors, every scenario file valid, and each scenario (shortened, `--fast`) moving its
   signal: fallbacks and attempt metrics for the outage, latency, warehouse errors and
   recovery, repairs; runs are reproducible.
+- `tests/test_investigator.py`: the investigator, replaying the backend responses recorded
+  in those runs, names each scenario's root cause; rules, the narrative grounding check,
+  the report and the webhook are tested with fakes.

@@ -1,0 +1,20 @@
+# Every alert goes to the incident investigator, which answers with a report
+# in var/investigations/ and an `rca` annotation on the dashboards.
+apiVersion: 1
+contactPoints:
+- orgId: 1
+  name: investigator
+  receivers:
+  - uid: investigator-webhook
+    type: webhook
+    settings:
+      url: http://investigator:8080/alerts
+      httpMethod: POST
+    disableResolveMessage: true
+policies:
+- orgId: 1
+  receiver: investigator
+  group_by: [alertname]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h

@@ -57,7 +57,7 @@ flowchart LR
     COL --> LOKI[Loki]
     COL --> PROM[Prometheus<br/>OTLP receiver]
     GRAF[Grafana<br/>dashboards + alerting] --> PROM & TEMPO & LOKI
-    GRAF -- alert webhook --> INV[Investigator<br/>FastAPI, one endpoint]
+    GRAF -- alert webhook --> INV[Investigator<br/>one HTTP endpoint]
     INV -- PromQL / LogQL / TraceQL --> PROM & LOKI & TEMPO
     INV -- annotation --> GRAF
 ```
@@ -212,31 +212,34 @@ Test: each scenario in `--fast` mode with in-memory exporters moves its expected
 
 ### WP6. Incident investigator, about 1.5 h
 
-`src/retail_agent/investigator/` (small, linear; no graph needed):
+`src/retail_agent/investigator/` (small, linear; no graph needed). As built:
 
 1. **Triage**: parse the Grafana webhook payload (alert name, labels, `startsAt`); incident
-   window `startsAt − 10 m … now`, baseline window = the preceding 30 m.
-2. **Evidence** (deterministic): a fixed pack of ~10 PromQL queries (error ratio, latency,
-   per-model attempts by result, fallbacks, breaker states, warehouse errors, repair rate),
-   each compared incident vs baseline; one LogQL query for the top error events; one TraceQL
-   search for example error traces. Each result becomes an evidence item `E1…En` with a value,
-   a baseline, and a Grafana Explore link.
-3. **Hypotheses**: a small rule table maps evidence patterns to the four root causes plus
-   `unknown`, with a confidence score. Works offline.
-4. **Narrative (optional)**: with a Gemini key, the existing `ModelRouter` turns the ranked
-   hypotheses and evidence into a short report using structured output. Every claim must cite
-   an evidence id and every number must appear in the evidence (reusing the figure check);
-   otherwise the deterministic report is used.
-5. **Output**: `var/investigations/<id>.md` and a Grafana annotation with the root cause,
-   confidence and top evidence.
-6. **Entry points**: `POST /alerts` (FastAPI) for the Grafana webhook, and a CLI:
-   `python -m retail_agent.investigator --alert <name> --since 15m`.
-7. **Guardrails**: read-only HTTP GETs, query time range ≤ 6 h, capped result sizes, telemetry
-   text treated as data (quoted and truncated, never instructions).
+   window `startsAt − 5 m … now`, baseline window = the 10 m before it (scenario baselines
+   are short, so a longer baseline would mostly hold other runs).
+2. **Evidence** (deterministic, `evidence.py`): a fixed pack of PromQL queries (turns, error
+   ratio, turn and model latency p95, failing model requests with a per-model breakdown,
+   fallbacks, breaker states, warehouse errors, SQL repair rate), each over the incident and
+   the baseline window; one LogQL count plus the top warning/error events; one TraceQL search
+   for example failed or slow traces. Each result is an evidence item `E1…En` with a value,
+   a baseline and a Grafana Explore link.
+3. **Hypotheses** (`analysis.py`): a rule table, one required signal and weighted supporting
+   signals per root cause; a signal already present in the baseline counts half; `unknown`
+   below 5 turns or confidence 0.5.
+4. **Narrative (optional)**: with a Gemini key, `GeminiClient` writes a summary as structured
+   output. Every finding must cite a valid evidence id and every number must appear in the
+   evidence (rounding allowed); otherwise the deterministic report is used.
+5. **Output**: `var/investigations/<id>.md` and a Grafana annotation tagged `rca`.
+6. **Entry points**: `POST /alerts` (standard-library HTTP server: one endpoint needs no
+   framework), `python -m retail_agent.investigator run --since 15m`, and `replay <fixture>`
+   for offline runs from recorded responses.
+7. **Guardrails**: read-only HTTP GETs, query range ≤ 6 h, capped result sizes, telemetry
+   text quoted and truncated, and marked as data in the LLM prompt; each alert start is
+   investigated once.
 
-Tests: recorded Prometheus/Loki/Tempo responses per scenario (JSON fixtures); the offline
-investigator names the right root cause for all four; a report with an uncited or invented
-number is rejected.
+Tests: recorded Prometheus/Loki/Tempo responses per scenario (JSON fixtures captured from
+real-time runs); the investigator names the right root cause for all four; rules, grounding
+check, report, webhook and backend failure handling are tested with fakes.
 
 ### WP7. Documentation and CI, about 45 min
 
@@ -259,7 +262,7 @@ number is rejected.
 | 1 | WP1 + WP2 (done) | 2 h 15 | `Add OpenTelemetry traces, metrics and logs` |
 | 2 | WP3 + WP4 (done) | 1 h 45 | `Add offline mode, fault injection and incident scenarios` |
 | 3 | WP5 (done) | 2 h | `Add Docker Compose Grafana stack with dashboards and alerts` |
-| 4 | WP6 | 1 h 30 | `Add automated incident investigator` |
+| 4 | WP6 (done) | 1 h 30 | `Add automated incident investigator` |
 | 5 | WP7 | 45 min | `Document observability, scenarios and investigator` |
 | | **Total** | **≈ 8 h** | |
 

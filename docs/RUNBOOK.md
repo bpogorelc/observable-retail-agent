@@ -5,6 +5,10 @@ links here and to its dashboard. The rules are evaluated every 30 s over 2-minut
 fire after 2 minutes above threshold. Each section names the scenario in
 [SCENARIOS.md](SCENARIOS.md) that reproduces the alert.
 
+Every alert also triggers the incident investigator: its verdict appears as an orange
+`rca` annotation on the dashboards, and the full report, with each piece of evidence and
+an Explore link for it, is in `var/investigations/`. Read it first, then confirm.
+
 General approach: start on the dashboard the alert links to, find when the signal moved,
 then open a failed or slow turn from *Recent failed or slow turns* (Tempo). From the trace,
 *Logs for this span* shows the turn's log lines (Loki).

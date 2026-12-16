@@ -1,0 +1,1042 @@
+{
+ "alert": "SQLRepairRateHigh",
+ "labels": {
+  "alertname": "SQLRepairRateHigh",
+  "grafana_folder": "Retail agent",
+  "service": "retail-agent",
+  "severity": "warning"
+ },
+ "incident": [
+  1797456640.0,
+  1797456956.1692007
+ ],
+ "baseline": [
+  1797456040.0,
+  1797456640.0
+ ],
+ "responses": {
+  "prometheus:sum(increase(agent_turns_total[316s]))": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797456956.169,
+        "62.11672504745117"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:sum(increase(agent_turns_total[600s]))": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797456640,
+        "30.696798703657294"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:(sum(increase(agent_turns_total{outcome=\"error\"}[316s])) or vector(0)) / clamp_min(sum(increase(agent_turns_total[316s])), 1)": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797456956.169,
+        "0"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:(sum(increase(agent_turns_total{outcome=\"error\"}[600s])) or vector(0)) / clamp_min(sum(increase(agent_turns_total[600s])), 1)": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797456640,
+        "0"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:histogram_quantile(0.95, sum by (le) (increase(agent_turn_duration_seconds_bucket[316s])))": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797456956.169,
+        "3.6928571428571413"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:histogram_quantile(0.95, sum by (le) (increase(agent_turn_duration_seconds_bucket[600s])))": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797456640,
+        "1.980158977560917"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:max((sum by (model) (increase(agent_llm_attempts_total{result!=\"ok\"}[316s])) or sum by (model) (increase(agent_llm_attempts_total[316s])) * 0) / clamp_min(sum by (model) (increase(agent_llm_attempts_total[316s])), 1))": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797456956.169,
+        "0"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:max((sum by (model) (increase(agent_llm_attempts_total{result!=\"ok\"}[600s])) or sum by (model) (increase(agent_llm_attempts_total[600s])) * 0) / clamp_min(sum by (model) (increase(agent_llm_attempts_total[600s])), 1))": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797456640,
+        "0"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:sum by (model, result) (increase(agent_llm_attempts_total[316s]))": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {
+        "model": "gemini-3.5-flash-lite",
+        "result": "ok"
+       },
+       "value": [
+        1797456956.169,
+        "133.39821280682136"
+       ]
+      },
+      {
+       "metric": {
+        "model": "gemini-3.8-flash",
+        "result": "ok"
+       },
+       "value": [
+        1797456956.169,
+        "0"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:(sum(increase(agent_llm_fallbacks_total[316s])) or vector(0)) / clamp_min(sum(increase(gen_ai_client_operation_duration_seconds_count[316s])), 1)": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797456956.169,
+        "0"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:(sum(increase(agent_llm_fallbacks_total[600s])) or vector(0)) / clamp_min(sum(increase(gen_ai_client_operation_duration_seconds_count[600s])), 1)": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797456640,
+        "0"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:histogram_quantile(0.95, sum by (le) (increase(gen_ai_client_operation_duration_seconds_bucket[316s])))": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797456956.169,
+        "0.9959558823529411"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:histogram_quantile(0.95, sum by (le) (increase(gen_ai_client_operation_duration_seconds_bucket[600s])))": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797456640,
+        "0.9600344241173573"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:(sum(increase(agent_warehouse_queries_total{status=\"error\", error_kind=~\"transient|auth|unknown\"}[316s])) or vector(0)) / clamp_min(sum(increase(agent_warehouse_queries_total[316s])), 1)": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797456956.169,
+        "0"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:(sum(increase(agent_warehouse_queries_total{status=\"error\", error_kind=~\"transient|auth|unknown\"}[600s])) or vector(0)) / clamp_min(sum(increase(agent_warehouse_queries_total[600s])), 1)": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797456640,
+        "0"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:(sum(increase(agent_sql_repair_rounds_count[316s])) - sum(increase(agent_sql_repair_rounds_bucket{le=~\"0|0.0\"}[316s]))) / clamp_min(sum(increase(agent_sql_repair_rounds_count[316s])), 1)": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797456956.169,
+        "0.37999999999999995"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:(sum(increase(agent_sql_repair_rounds_count[600s])) - sum(increase(agent_sql_repair_rounds_bucket{le=~\"0|0.0\"}[600s]))) / clamp_min(sum(increase(agent_sql_repair_rounds_count[600s])), 1)": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {},
+       "value": [
+        1797456640,
+        "0"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:max by (dependency) (max_over_time(agent_circuit_breaker_state[316s]))": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {
+        "dependency": "llm:gemini-3.5-flash-lite"
+       },
+       "value": [
+        1797456956.169,
+        "0"
+       ]
+      },
+      {
+       "metric": {
+        "dependency": "bigquery"
+       },
+       "value": [
+        1797456956.169,
+        "0"
+       ]
+      },
+      {
+       "metric": {
+        "dependency": "llm:gemini-3.8-flash"
+       },
+       "value": [
+        1797456956.169,
+        "0"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "prometheus:max by (dependency) (max_over_time(agent_circuit_breaker_state[600s]))": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [
+      {
+       "metric": {
+        "dependency": "bigquery"
+       },
+       "value": [
+        1797456640,
+        "0"
+       ]
+      },
+      {
+       "metric": {
+        "dependency": "llm:gemini-3.5-flash-lite"
+       },
+       "value": [
+        1797456640,
+        "0"
+       ]
+      },
+      {
+       "metric": {
+        "dependency": "llm:gemini-3.8-flash"
+       },
+       "value": [
+        1797456640,
+        "0"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "loki:sum(count_over_time({service_name=\"retail-agent\"} | severity_text=~\"WARNING|ERROR|CRITICAL\" [316s]))": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "vector",
+     "result": [],
+     "stats": {
+      "summary": {
+       "bytesProcessedPerSecond": 4898955,
+       "linesProcessedPerSecond": 29003,
+       "totalBytesProcessed": 31417,
+       "totalLinesProcessed": 186,
+       "execTime": 0.006413,
+       "queueTime": 0.0001035,
+       "subqueries": 0,
+       "totalEntriesReturned": 0,
+       "splits": 0,
+       "shards": 1,
+       "totalPostFilterLines": 0,
+       "totalStructuredMetadataBytesProcessed": 21312
+      },
+      "querier": {
+       "store": {
+        "totalChunksRef": 0,
+        "totalChunksDownloaded": 0,
+        "chunksDownloadTime": 0,
+        "queryReferencedStructuredMetadata": false,
+        "chunk": {
+         "headChunkBytes": 0,
+         "headChunkLines": 0,
+         "decompressedBytes": 0,
+         "decompressedLines": 0,
+         "compressedBytes": 0,
+         "totalDuplicates": 0,
+         "postFilterLines": 0,
+         "headChunkStructuredMetadataBytes": 0,
+         "decompressedStructuredMetadataBytes": 0
+        },
+        "chunkRefsFetchTime": 0,
+        "congestionControlLatency": 0,
+        "pipelineWrapperFilteredLines": 0
+       }
+      },
+      "ingester": {
+       "totalReached": 1,
+       "totalChunksMatched": 1,
+       "totalBatches": 1,
+       "totalLinesSent": 0,
+       "store": {
+        "totalChunksRef": 0,
+        "totalChunksDownloaded": 0,
+        "chunksDownloadTime": 0,
+        "queryReferencedStructuredMetadata": false,
+        "chunk": {
+         "headChunkBytes": 31417,
+         "headChunkLines": 186,
+         "decompressedBytes": 0,
+         "decompressedLines": 0,
+         "compressedBytes": 0,
+         "totalDuplicates": 0,
+         "postFilterLines": 0,
+         "headChunkStructuredMetadataBytes": 21312,
+         "decompressedStructuredMetadataBytes": 0
+        },
+        "chunkRefsFetchTime": 135100,
+        "congestionControlLatency": 0,
+        "pipelineWrapperFilteredLines": 0
+       }
+      },
+      "cache": {
+       "chunk": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "index": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "result": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "statsResult": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "volumeResult": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "seriesResult": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "labelResult": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "instantMetricResult": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       }
+      },
+      "index": {
+       "totalChunks": 0,
+       "postFilterChunks": 0,
+       "shardsDuration": 0,
+       "usedBloomFilters": false
+      }
+     }
+    }
+   }
+  ],
+  "loki:{service_name=\"retail-agent\"} | severity_text=~\"WARNING|ERROR|CRITICAL\"": [
+   {
+    "status": "success",
+    "data": {
+     "resultType": "streams",
+     "result": [],
+     "stats": {
+      "summary": {
+       "bytesProcessedPerSecond": 5115442,
+       "linesProcessedPerSecond": 30285,
+       "totalBytesProcessed": 31417,
+       "totalLinesProcessed": 186,
+       "execTime": 0.006142,
+       "queueTime": 0.000241,
+       "subqueries": 0,
+       "totalEntriesReturned": 0,
+       "splits": 0,
+       "shards": 1,
+       "totalPostFilterLines": 0,
+       "totalStructuredMetadataBytesProcessed": 21312
+      },
+      "querier": {
+       "store": {
+        "totalChunksRef": 0,
+        "totalChunksDownloaded": 0,
+        "chunksDownloadTime": 0,
+        "queryReferencedStructuredMetadata": false,
+        "chunk": {
+         "headChunkBytes": 0,
+         "headChunkLines": 0,
+         "decompressedBytes": 0,
+         "decompressedLines": 0,
+         "compressedBytes": 0,
+         "totalDuplicates": 0,
+         "postFilterLines": 0,
+         "headChunkStructuredMetadataBytes": 0,
+         "decompressedStructuredMetadataBytes": 0
+        },
+        "chunkRefsFetchTime": 0,
+        "congestionControlLatency": 0,
+        "pipelineWrapperFilteredLines": 0
+       }
+      },
+      "ingester": {
+       "totalReached": 1,
+       "totalChunksMatched": 1,
+       "totalBatches": 1,
+       "totalLinesSent": 0,
+       "store": {
+        "totalChunksRef": 0,
+        "totalChunksDownloaded": 0,
+        "chunksDownloadTime": 0,
+        "queryReferencedStructuredMetadata": true,
+        "chunk": {
+         "headChunkBytes": 31417,
+         "headChunkLines": 186,
+         "decompressedBytes": 0,
+         "decompressedLines": 0,
+         "compressedBytes": 0,
+         "totalDuplicates": 0,
+         "postFilterLines": 0,
+         "headChunkStructuredMetadataBytes": 21312,
+         "decompressedStructuredMetadataBytes": 0
+        },
+        "chunkRefsFetchTime": 135400,
+        "congestionControlLatency": 0,
+        "pipelineWrapperFilteredLines": 0
+       }
+      },
+      "cache": {
+       "chunk": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "index": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "result": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "statsResult": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "volumeResult": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "seriesResult": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "labelResult": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       },
+       "instantMetricResult": {
+        "entriesFound": 0,
+        "entriesRequested": 0,
+        "entriesStored": 0,
+        "bytesReceived": 0,
+        "bytesSent": 0,
+        "requests": 0,
+        "downloadTime": 0,
+        "queryLengthServed": 0
+       }
+      },
+      "index": {
+       "totalChunks": 0,
+       "postFilterChunks": 0,
+       "shardsDuration": 0,
+       "usedBloomFilters": false
+      }
+     }
+    }
+   }
+  ],
+  "tempo:{ resource.service.name = \"retail-agent\" && (status = error || (name = \"agent.turn\" && duration > 30s)) }": [
+   {
+    "traces": [
+     {
+      "traceID": "760c75560e427f665bb0e549a479e937",
+      "rootServiceName": "retail-agent",
+      "rootTraceName": "agent.turn",
+      "startTimeUnixNano": "1797456794817906841",
+      "durationMs": 1834,
+      "spanSet": {
+       "spans": [
+        {
+         "spanID": "a81a8500de180b64",
+         "startTimeUnixNano": "1797456795556967926",
+         "durationNanos": "12603300",
+         "attributes": [
+          {
+           "key": "service.name",
+           "value": {
+            "stringValue": "retail-agent"
+           }
+          },
+          {
+           "key": "status",
+           "value": {
+            "stringValue": "error"
+           }
+          }
+         ]
+        }
+       ],
+       "matched": 1
+      },
+      "spanSets": [
+       {
+        "spans": [
+         {
+          "spanID": "a81a8500de180b64",
+          "startTimeUnixNano": "1797456795556967926",
+          "durationNanos": "12603300",
+          "attributes": [
+           {
+            "key": "service.name",
+            "value": {
+             "stringValue": "retail-agent"
+            }
+           },
+           {
+            "key": "status",
+            "value": {
+             "stringValue": "error"
+            }
+           }
+          ]
+         }
+        ],
+        "matched": 1
+       }
+      ],
+      "serviceStats": {
+       "retail-agent": {
+        "spanCount": 13,
+        "errorCount": 1
+       }
+      }
+     },
+     {
+      "traceID": "ab0e301d619308848ead3d32fd5ac174",
+      "rootServiceName": "retail-agent",
+      "rootTraceName": "agent.turn",
+      "startTimeUnixNano": "1797456789817621526",
+      "durationMs": 1758,
+      "spanSet": {
+       "spans": [
+        {
+         "spanID": "fb4efbb002dd5752",
+         "startTimeUnixNano": "1797456790707885715",
+         "durationNanos": "17554600",
+         "attributes": [
+          {
+           "key": "service.name",
+           "value": {
+            "stringValue": "retail-agent"
+           }
+          },
+          {
+           "key": "status",
+           "value": {
+            "stringValue": "error"
+           }
+          }
+         ]
+        }
+       ],
+       "matched": 1
+      },
+      "spanSets": [
+       {
+        "spans": [
+         {
+          "spanID": "fb4efbb002dd5752",
+          "startTimeUnixNano": "1797456790707885715",
+          "durationNanos": "17554600",
+          "attributes": [
+           {
+            "key": "service.name",
+            "value": {
+             "stringValue": "retail-agent"
+            }
+           },
+           {
+            "key": "status",
+            "value": {
+             "stringValue": "error"
+            }
+           }
+          ]
+         }
+        ],
+        "matched": 1
+       }
+      ],
+      "serviceStats": {
+       "retail-agent": {
+        "spanCount": 13,
+        "errorCount": 1
+       }
+      }
+     },
+     {
+      "traceID": "638dc1c84bdaecc3ec1ef5c625635e24",
+      "rootServiceName": "<root span not yet received>",
+      "startTimeUnixNano": "1797456744818389832",
+      "durationMs": 1894,
+      "spanSet": {
+       "spans": [
+        {
+         "spanID": "c36ea298647a5c9f",
+         "startTimeUnixNano": "1797456745589914117",
+         "durationNanos": "24094100",
+         "attributes": [
+          {
+           "key": "service.name",
+           "value": {
+            "stringValue": "retail-agent"
+           }
+          },
+          {
+           "key": "status",
+           "value": {
+            "stringValue": "error"
+           }
+          }
+         ]
+        }
+       ],
+       "matched": 1
+      },
+      "spanSets": [
+       {
+        "spans": [
+         {
+          "spanID": "c36ea298647a5c9f",
+          "startTimeUnixNano": "1797456745589914117",
+          "durationNanos": "24094100",
+          "attributes": [
+           {
+            "key": "service.name",
+            "value": {
+             "stringValue": "retail-agent"
+            }
+           },
+           {
+            "key": "status",
+            "value": {
+             "stringValue": "error"
+            }
+           }
+          ]
+         }
+        ],
+        "matched": 1
+       }
+      ],
+      "serviceStats": {
+       "retail-agent": {
+        "spanCount": 9,
+        "errorCount": 1
+       }
+      }
+     },
+     {
+      "traceID": "8344c5c5d3d880962c1caea552263d70",
+      "rootServiceName": "retail-agent",
+      "rootTraceName": "agent.turn",
+      "startTimeUnixNano": "1797456739815363096",
+      "durationMs": 1950,
+      "spanSet": {
+       "spans": [
+        {
+         "spanID": "3cae3a220c4197c3",
+         "startTimeUnixNano": "1797456740264613191",
+         "durationNanos": "12920600",
+         "attributes": [
+          {
+           "key": "status",
+           "value": {
+            "stringValue": "error"
+           }
+          },
+          {
+           "key": "service.name",
+           "value": {
+            "stringValue": "retail-agent"
+           }
+          }
+         ]
+        }
+       ],
+       "matched": 1
+      },
+      "spanSets": [
+       {
+        "spans": [
+         {
+          "spanID": "3cae3a220c4197c3",
+          "startTimeUnixNano": "1797456740264613191",
+          "durationNanos": "12920600",
+          "attributes": [
+           {
+            "key": "status",
+            "value": {
+             "stringValue": "error"
+            }
+           },
+           {
+            "key": "service.name",
+            "value": {
+             "stringValue": "retail-agent"
+            }
+           }
+          ]
+         }
+        ],
+        "matched": 1
+       }
+      ],
+      "serviceStats": {
+       "retail-agent": {
+        "spanCount": 13,
+        "errorCount": 1
+       }
+      }
+     },
+     {
+      "traceID": "39305a5e49599176bb741352878600f5",
+      "rootServiceName": "retail-agent",
+      "rootTraceName": "agent.turn",
+      "startTimeUnixNano": "1797456704813952977",
+      "durationMs": 1708,
+      "spanSet": {
+       "spans": [
+        {
+         "spanID": "3880d7c49235e1a5",
+         "startTimeUnixNano": "1797456705367825115",
+         "durationNanos": "27415697",
+         "attributes": [
+          {
+           "key": "service.name",
+           "value": {
+            "stringValue": "retail-agent"
+           }
+          },
+          {
+           "key": "status",
+           "value": {
+            "stringValue": "error"
+           }
+          }
+         ]
+        }
+       ],
+       "matched": 1
+      },
+      "spanSets": [
+       {
+        "spans": [
+         {
+          "spanID": "3880d7c49235e1a5",
+          "startTimeUnixNano": "1797456705367825115",
+          "durationNanos": "27415697",
+          "attributes": [
+           {
+            "key": "service.name",
+            "value": {
+             "stringValue": "retail-agent"
+            }
+           },
+           {
+            "key": "status",
+            "value": {
+             "stringValue": "error"
+            }
+           }
+          ]
+         }
+        ],
+        "matched": 1
+       }
+      ],
+      "serviceStats": {
+       "retail-agent": {
+        "spanCount": 13,
+        "errorCount": 1
+       }
+      }
+     }
+    ],
+    "metrics": {
+     "inspectedBytes": "1808692",
+     "completedJobs": 2,
+     "totalJobs": 3
+    }
+   }
+  ]
+ }
+}
