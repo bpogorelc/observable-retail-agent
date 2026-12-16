@@ -23,6 +23,10 @@ export OTEL_METRIC_EXPORT_INTERVAL=10000                    # ms, default here 1
 python -m retail_agent --user ceo
 ```
 
+For a ready-made backend, `docker compose -f deploy/docker-compose.yml up -d` starts a
+collector on `localhost:4318` with Prometheus, Tempo, Loki and Grafana behind it (see the
+README and [RUNBOOK.md](RUNBOOK.md)).
+
 `OTEL_SDK_DISABLED=true` switches it off again; `OTEL_EXPORTER_OTLP_HEADERS` carries
 credentials for a hosted backend.
 

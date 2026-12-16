@@ -171,7 +171,7 @@ that every instrument uses only allow-listed labels.
 | Scenario | Fault | Expected alert | Root cause |
 |---|---|---|---|
 | `llm-primary-outage` | primary model 503 at 90 % | `LLMFallbackHigh` | `llm_provider_outage` |
-| `llm-latency` | primary model +12 s per call | `AgentLatencyHigh` | `llm_latency_degradation` |
+| `llm-latency` | primary model +20 s per call | `AgentLatencyHigh` | `llm_latency_degradation` |
 | `warehouse-outage` | warehouse 503 | `WarehouseErrors` | `warehouse_outage` |
 | `sql-regression` | 50 % of generated SQL broken | `SQLRepairRateHigh` | `sql_generation_regression` |
 
@@ -258,7 +258,7 @@ number is rejected.
 | 0 | Repository cleanup (done) | — | Initial import |
 | 1 | WP1 + WP2 (done) | 2 h 15 | `Add OpenTelemetry traces, metrics and logs` |
 | 2 | WP3 + WP4 (done) | 1 h 45 | `Add offline mode, fault injection and incident scenarios` |
-| 3 | WP5 | 2 h | `Add Docker Compose Grafana stack with dashboards and alerts` |
+| 3 | WP5 (done) | 2 h | `Add Docker Compose Grafana stack with dashboards and alerts` |
 | 4 | WP6 | 1 h 30 | `Add automated incident investigator` |
 | 5 | WP7 | 45 min | `Document observability, scenarios and investigator` |
 | | **Total** | **≈ 8 h** | |

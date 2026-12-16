@@ -15,9 +15,10 @@ Built with **LangGraph**, **Google Gemini** and **BigQuery**
 (`bigquery-public-data.thelook_ecommerce`: orders, order items, products,
 users).
 
-It is instrumented with OpenTelemetry, runs fully offline (no API key) and
-ships reproducible incident scenarios with fault injection. Next up: a Grafana
-stack (Prometheus, Tempo, Loki, alerting) and an AI incident investigator.
+It is instrumented with OpenTelemetry, runs fully offline (no API key), ships
+reproducible incident scenarios with fault injection, and comes with a local
+Grafana stack (Prometheus, Tempo, Loki, dashboards and alerts). Next up: an AI
+incident investigator.
 See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 
 | Document | Contents |
@@ -26,6 +27,7 @@ See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 | [docs/TECHNICAL.md](docs/TECHNICAL.md) | Capability by capability: design, code, verification, production mapping, known limitations |
 | [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md) | OpenTelemetry spans, metrics and logs: names, labels, privacy rules, how to enable export |
 | [docs/SCENARIOS.md](docs/SCENARIOS.md) | Offline mode, fault injection and the incident scenarios |
+| [docs/RUNBOOK.md](docs/RUNBOOK.md) | What each alert means and how to investigate it |
 | [config/metrics.yaml](config/metrics.yaml) | Business glossary: approved metric, period and dimension definitions |
 | [docs/design-decisions.md](docs/design-decisions.md) | Product decisions: data access, PII, deletion, latency and cost, hosting, tone |
 
@@ -41,7 +43,7 @@ See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 | Offline demo and incident scenarios | Implemented | `--offline` runs the whole agent without an API key: a simulated model answers from the golden trios and a simulated warehouse returns deterministic data, under the real router, breakers, firewall and telemetry. Fault injection (errors, latency, broken SQL) and four reproducible scenarios (`python -m retail_agent.sim`). See [docs/SCENARIOS.md](docs/SCENARIOS.md). |
 | Golden bucket | Implemented (seed set) | 17 analyst-style Question → SQL → Report trios, including typical executive questions (state spending, churn, a quarterly report). Embedding retrieval with a lexical fallback. Validation against the firewall and BigQuery. A business glossary (20 metric, period and dimension definitions) in every planner prompt, checked against the trios so the two cannot drift. |
 | Learning loop | Implemented + design | Per-user preference memory (screened), stated or learned: after 3 requests for the same presentation (tables, bullets, shorter, more depth, charts) the agent offers to remember it. Up-voted answers exported as golden candidates for analyst review. |
-| QA / evaluation | Implemented | 394 offline tests, run by CI on every push. Live evaluation harness: 39 cases (accuracy against SQL ground truth, safety, behaviour), including multi-turn follow-ups and reports. |
+| QA / evaluation | Implemented | 399 offline tests, run by CI on every push. Live evaluation harness: 39 cases (accuracy against SQL ground truth, safety, behaviour), including multi-turn follow-ups and reports. |
 | Persona / tone | Implemented + design | Persona as config, re-read every turn. Quality gate (lint + behavioural fixtures + optional judge) with promote / rollback. AppConfig + validator Lambda in production. |
 
 ## Setup
@@ -153,6 +155,34 @@ What happened behind that answer, all visible in `/trace cf036fab4eac`:
 - No other brand's data was reachable.
 - The question cost about half a cent.
 
+## Observability stack
+
+Runs offline: no API key or cloud account needed, only Docker.
+
+```bash
+docker compose -f deploy/docker-compose.yml up -d                              # make up
+docker compose -f deploy/docker-compose.yml run --rm --build sim run llm-latency    # make scenario S=llm-latency
+docker compose -f deploy/docker-compose.yml down -v                            # make down
+```
+
+Open <http://localhost:3000> (anonymous viewer; `admin` / `admin` to edit). The stack is an
+OpenTelemetry Collector feeding Prometheus (metrics, native OTLP), Tempo (traces) and Loki
+(logs), with Grafana provisioned with:
+
+- **Retail agent: overview**: turns by outcome, error ratio, latency, cost per question, SQL
+  repair rate, safety events, recent failed or slow traces and warning logs;
+- **Retail agent: dependencies**: model attempts by result, fallbacks, model latency,
+  circuit breakers, tokens and spend by model, warehouse queries and latency;
+- **Alerts**: `AgentErrorRateHigh`, `AgentLatencyHigh`, `LLMFallbackHigh`,
+  `WarehouseErrors`, `SQLRepairRateHigh`, each with a [runbook](docs/RUNBOOK.md) section;
+- trace ↔ log links (from a span to its logs, from a log line to its trace) and the
+  scenario phases as annotations.
+
+The first start takes a few minutes while Grafana sets up its database. A scenario takes
+about 12 minutes in real time; its alert fires about 3 minutes into the fault phase and
+resolves during recovery. To send the chat's own telemetry to the stack, run it locally with
+`OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318`.
+
 ## Operating tools
 
 ```bash
@@ -249,7 +279,8 @@ The run exits non-zero when the accuracy or behaviour pass rate falls below `--m
 config/            settings, users and brand access, persona (+ history), business glossary
 data/golden_trios/ approved Question -> SQL -> Report trios (+ candidates/)
 data/eval/         evaluation cases
-docs/              architecture, technical design, observability, scenarios, product decisions
+docs/              architecture, technical design, observability, scenarios, runbook, product decisions
+deploy/            Docker Compose stack: collector, Prometheus, Tempo, Loki, Grafana (dashboards, alerts)
 scenarios/         reproducible incident scenarios (baseline -> fault -> recovery)
 src/retail_agent/
   agent/           graph (LangGraph), structured models, prompts, computed totals, live wiring

@@ -1,0 +1,19 @@
+# Metrics arrive over OTLP (--web.enable-otlp-receiver); nothing is scraped but Prometheus itself.
+global:
+  scrape_interval: 15s
+
+otlp:
+  # Copied from the resource onto every series, so dashboards can filter on them.
+  promote_resource_attributes:
+    - service.version
+    - deployment.environment.name
+    - agent.mode
+
+storage:
+  tsdb:
+    out_of_order_time_window: 10m
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

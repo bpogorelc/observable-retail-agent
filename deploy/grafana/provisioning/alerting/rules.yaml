@@ -1,0 +1,209 @@
+# Grafana-managed alert rules for the agent. Thresholds are sized for the incident
+# scenarios (docs/SCENARIOS.md); the runbook explains each alert.
+apiVersion: 1
+groups:
+- orgId: 1
+  name: retail-agent
+  folder: Retail agent
+  interval: 30s
+  rules:
+  - uid: agent-error-rate-high
+    title: AgentErrorRateHigh
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: (sum(rate(agent_turns_total{outcome="error"}[2m])) or vector(0)) / clamp_min(sum(rate(agent_turns_total[2m])), 1e-9)
+        instant: true
+        range: false
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0.05
+    noDataState: OK
+    execErrState: Error
+    for: 2m
+    annotations:
+      summary: More than 5 % of turns end in an error
+      description: '{{ humanizePercentage $values.A.Value }} of turns ended in an error over the last 2 minutes.'
+      runbook_url: https://github.com/bpogorelc/observable-retail-agent/blob/main/docs/RUNBOOK.md#agenterrorratehigh
+      __dashboardUid__: agent-overview
+      __panelId__: '6'
+    labels:
+      severity: critical
+      service: retail-agent
+    isPaused: false
+  - uid: agent-latency-high
+    title: AgentLatencyHigh
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: histogram_quantile(0.95, sum by (le) (rate(agent_turn_duration_seconds_bucket[2m])))
+        instant: true
+        range: false
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 30
+    noDataState: OK
+    execErrState: Error
+    for: 2m
+    annotations:
+      summary: p95 turn latency is above 30 s
+      description: p95 turn latency is {{ printf "%.1f" $values.A.Value }} s over the last 2 minutes.
+      runbook_url: https://github.com/bpogorelc/observable-retail-agent/blob/main/docs/RUNBOOK.md#agentlatencyhigh
+      __dashboardUid__: agent-overview
+      __panelId__: '7'
+    labels:
+      severity: warning
+      service: retail-agent
+    isPaused: false
+  - uid: llm-fallback-high
+    title: LLMFallbackHigh
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: (sum(rate(agent_llm_fallbacks_total[2m])) or vector(0)) / clamp_min(sum(rate(gen_ai_client_operation_duration_seconds_count[2m])), 1e-9)
+        instant: true
+        range: false
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0.2
+    noDataState: OK
+    execErrState: Error
+    for: 2m
+    annotations:
+      summary: More than 20 % of model calls are served by a fallback model
+      description: '{{ humanizePercentage $values.A.Value }} of model calls needed a fallback model over the last 2 minutes.'
+      runbook_url: https://github.com/bpogorelc/observable-retail-agent/blob/main/docs/RUNBOOK.md#llmfallbackhigh
+      __dashboardUid__: dependencies
+      __panelId__: '3'
+    labels:
+      severity: warning
+      service: retail-agent
+    isPaused: false
+  - uid: warehouse-errors
+    title: WarehouseErrors
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: (sum(rate(agent_warehouse_queries_total{status="error", error_kind=~"transient|auth|unknown"}[2m])) or vector(0)) / clamp_min(sum(rate(agent_warehouse_queries_total[2m])), 1e-9)
+        instant: true
+        range: false
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0.5
+    noDataState: OK
+    execErrState: Error
+    for: 2m
+    annotations:
+      summary: More than half of warehouse queries fail
+      description: '{{ humanizePercentage $values.A.Value }} of warehouse queries failed with an infrastructure error over the last 2 minutes.'
+      runbook_url: https://github.com/bpogorelc/observable-retail-agent/blob/main/docs/RUNBOOK.md#warehouseerrors
+      __dashboardUid__: dependencies
+      __panelId__: '9'
+    labels:
+      severity: critical
+      service: retail-agent
+    isPaused: false
+  - uid: sql-repair-rate-high
+    title: SQLRepairRateHigh
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: 1 - sum(rate(agent_sql_repair_rounds_bucket{le=~"0|0.0"}[2m])) / clamp_min(sum(rate(agent_sql_repair_rounds_count[2m])), 1e-9)
+        instant: true
+        range: false
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0.3
+    noDataState: OK
+    execErrState: Error
+    for: 2m
+    annotations:
+      summary: More than 30 % of analysis turns need SQL repairs
+      description: '{{ humanizePercentage $values.A.Value }} of analysis turns needed at least one SQL repair over the last 2 minutes.'
+      runbook_url: https://github.com/bpogorelc/observable-retail-agent/blob/main/docs/RUNBOOK.md#sqlrepairratehigh
+      __dashboardUid__: agent-overview
+      __panelId__: '9'
+    labels:
+      severity: warning
+      service: retail-agent
+    isPaused: false

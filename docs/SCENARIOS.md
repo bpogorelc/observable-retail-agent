@@ -51,7 +51,7 @@ boundaries are posted as Grafana annotations.
 | Scenario | Fault | What happens | Expected alert | Root cause |
 |---|---|---|---|---|
 | `llm-primary-outage` | primary model 503 at 90 % | Retries fail, the primary's breaker opens, the fallback answers everything | `LLMFallbackHigh` | `llm_provider_outage` |
-| `llm-latency` | primary model +12 s per call | No errors; model latency rises from ~0.5 s to ~12.5 s per call | `AgentLatencyHigh` | `llm_latency_degradation` |
+| `llm-latency` | primary model +20 s per call | No errors; model latency rises from ~0.5 s to ~20.5 s per call, turns take over 40 s | `AgentLatencyHigh` | `llm_latency_degradation` |
 | `warehouse-outage` | warehouse 503 | Transport retries fail, the warehouse breaker opens, analysis turns end with no data | `WarehouseErrors` | `warehouse_outage` |
 | `sql-regression` | 50 % of plans with broken SQL | The repair loop fixes the queries: answers still arrive, with more model calls | `SQLRepairRateHigh` | `sql_generation_regression` |
 

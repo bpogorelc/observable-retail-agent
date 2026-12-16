@@ -1,7 +1,7 @@
 name: llm-latency
 description: |
-  The primary model still answers, but every request takes 12 s longer.
-  Nothing fails, so error alerts stay quiet; turn latency triples.
+  The primary model still answers, but every request takes 20 s longer.
+  Nothing fails, so error alerts stay quiet; turn latency rises from about 1 s to over 40 s.
 seed: 12
 rate_per_min: 6
 phases:
@@ -10,7 +10,7 @@ phases:
   - name: fault
     duration_s: 360
     faults:
-      - {target: llm, type: latency, seconds: 12, model: primary}
+      - {target: llm, type: latency, seconds: 20, model: primary}
   - name: recovery
     duration_s: 180
 expect:
