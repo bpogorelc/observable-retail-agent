@@ -23,7 +23,8 @@ names the likely root cause and writes a cited report.
 
 ## Quickstart: an incident in 15 minutes
 
-Only Docker is needed: no API key or cloud account.
+Only Docker is needed: no API key or cloud account. Windows has no `make`; use the
+`docker compose` command after each `#` instead (they work the same in PowerShell).
 
 ```bash
 make up                              # or: docker compose -f deploy/docker-compose.yml up -d --build
@@ -34,8 +35,9 @@ Then open <http://localhost:3000>. The scenario sends steady traffic through the
 agent, then makes the primary model fail 90 % of its calls. The agent retries, opens the
 primary's circuit breaker and keeps answering with the fallback model. About 3 minutes into
 the fault, `LLMFallbackHigh` fires, the investigator posts its verdict as an orange
-annotation and writes the full report to `var/investigations/`. `make down` stops
-everything. Three more scenarios are in [docs/SCENARIOS.md](docs/SCENARIOS.md).
+annotation and writes the full report to `var/investigations/`. `make down`
+(`docker compose -f deploy/docker-compose.yml down -v`) stops everything. Three more
+scenarios are in [docs/SCENARIOS.md](docs/SCENARIOS.md).
 
 ```mermaid
 flowchart LR
