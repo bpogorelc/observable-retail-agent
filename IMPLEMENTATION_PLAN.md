@@ -243,16 +243,21 @@ check, report, webhook and backend failure handling are tested with fakes.
 
 ### WP7. Documentation and CI, about 45 min
 
-- README: new intro and architecture diagram, a three-step quickstart
-  (`make up`, `make scenario S=llm-primary-outage`, open Grafana), screenshots of both
-  dashboards and an RCA annotation, then the existing agent sections.
-- `docs/OBSERVABILITY.md`: spans, metrics, logs, label and privacy rules, design decisions,
-  how to send telemetry to any OTLP backend.
-- `docs/INCIDENTS.md`: the four scenarios, their alerts, how the investigator reasons, short
-  runbooks.
-- `docs/TECHNICAL.md` §5 and `docs/ARCHITECTURE.md` telemetry rows updated to OTel.
-- CI: add `docker compose -f deploy/docker-compose.yml config` and the new tests; all of them
-  run without network or Docker services.
+As built:
+
+- README: a two-command quickstart (`make up`, `make scenario S=llm-primary-outage`, open
+  Grafana) with the stack diagram and screenshots of both dashboards during the outage,
+  including the investigator's annotation; then the existing agent sections.
+- `docs/OBSERVABILITY.md`: spans, metrics, logs, label and privacy rules, plus how to send
+  telemetry to another OTLP backend and a table of design decisions.
+- `docs/INVESTIGATOR.md`: windows, the evidence pack, the root-cause rules, the grounded
+  summary, output, guardrails and limitations. The scenarios and runbooks stay in
+  `docs/SCENARIOS.md` and `docs/RUNBOOK.md` rather than a separate `INCIDENTS.md`, to keep
+  one place for each.
+- `docs/TECHNICAL.md` §5 and §11 cover the stack and the investigator;
+  `docs/ARCHITECTURE.md` already maps telemetry to OTLP.
+- CI: `docker compose -f deploy/docker-compose.yml config` added; the new tests run in the
+  existing suite without network or Docker services.
 
 ## 5. Schedule and commit points
 
@@ -263,7 +268,7 @@ check, report, webhook and backend failure handling are tested with fakes.
 | 2 | WP3 + WP4 (done) | 1 h 45 | `Add offline mode, fault injection and incident scenarios` |
 | 3 | WP5 (done) | 2 h | `Add Docker Compose Grafana stack with dashboards and alerts` |
 | 4 | WP6 (done) | 1 h 30 | `Add automated incident investigator` |
-| 5 | WP7 | 45 min | `Document observability, scenarios and investigator` |
+| 5 | WP7 (done) | 45 min | `Document observability, scenarios and investigator` |
 | | **Total** | **≈ 8 h** | |
 
 If time runs short, cut in this order: the LLM narrative (WP6 step 4), the Loki/Tempo

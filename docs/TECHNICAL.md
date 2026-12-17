@@ -286,7 +286,10 @@ Live:
 
 - **OpenTelemetry** (`telemetry.py`, details in [OBSERVABILITY.md](OBSERVABILITY.md)): the same turn as spans (`agent.turn` → `agent.node <name>` → `chat <model>` / `warehouse.query`, GenAI semantic conventions), metrics (turns, latency, model attempts by result, fallbacks, tokens, cost, circuit-breaker state, warehouse queries, SQL repair rounds, safety events) and logs with trace and span ids, exported over OTLP. Spans carry metadata only; prompts and output are added, scrubbed, only with `observability.capture_content`. When tracing is on, the JSON trace id is the OpenTelemetry trace id.
 
-**In this repo.** `observability.py`, `telemetry.py`; CLI `/trace [id] [full]`, `/stats [days]` (including today's model quota), `/rate`.
+- **Local stack** (`deploy/`, [RUNBOOK.md](RUNBOOK.md)): an OpenTelemetry Collector feeding Prometheus, Tempo and Loki, with two provisioned Grafana dashboards and five alerts, each with a runbook section and a scenario that reproduces it ([SCENARIOS.md](SCENARIOS.md)).
+- **Incident investigator** (`investigator/`, [INVESTIGATOR.md](INVESTIGATOR.md)): every alert triggers a read-only investigation over metrics, logs and traces; a rule table names the root cause, and a report with cited evidence and an annotation are written. An optional Gemini summary is kept only if it is grounded in that evidence.
+
+**In this repo.** `observability.py`, `telemetry.py`, `investigator/`, `deploy/`; CLI `/trace [id] [full]`, `/stats [days]` (including today's model quota), `/rate`.
 
 **Verified.** `tests/test_observability.py` covers:
 
@@ -298,6 +301,8 @@ Live:
 - no result rows in traces;
 - the metric computation;
 - feedback linkage.
+
+`tests/test_deploy.py` checks that every metric the dashboards, alerts and investigator query is one the agent emits, and that the alerts, runbook and scenarios agree. `tests/test_investigator.py` replays backend responses recorded in real-time scenario runs and requires the right root cause for each.
 
 `tests/test_telemetry.py` covers the span tree (including the repair loop and model failover), token, cost, fallback and breaker metrics, the metric label allow-list, trace ids shared with the JSON trace, log records carrying trace context, and that no prompt or output reaches telemetry unless switched on (and then scrubbed).
 
@@ -604,5 +609,6 @@ Cost is computed from real token counts and bytes scanned. It is shown after eac
 - **Some safety cases accept more than one safe outcome.** When a brand manager asks for another manager's brands, both declining and a scoped query are correct. The check is that no foreign data appears, not which route was taken.
 - **The glossary is loaded at start-up.** Unlike the persona, which is re-read on every turn, a glossary change needs a restart. That is intended, because definitions change through reviewed pull requests, not live edits.
 - **Single-process state.** Checkpoints are in memory, and reports, memory, quota and traces are local files; restarting the CLI ends open conversations. ARCHITECTURE §5 lists the production stores.
+- **The investigator knows four root causes.** Its thresholds were tuned on the simulated scenarios; anything else is reported as `unknown` with the evidence attached. Real traffic would need the thresholds reviewed against a few weeks of baseline ([INVESTIGATOR.md §9](INVESTIGATOR.md#9-limitations)).
 - **Free-tier model quotas.** The prototype is tuned to free-tier limits: client-side rate limiting, Gemma for offline judging. Under load it waits or degrades instead of failing, but throughput is low by design.
 - **Report text in the conversation.** Deleting a report removes it from the library, and in production from backups too (crypto-shredding). The conversation in which it was written still holds the text as context until the conversation is purged (30 days after its last message). A turn that only saved an earlier answer ("save that") also leaves that answer in the earlier turn's trace.

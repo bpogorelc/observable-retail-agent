@@ -10,6 +10,7 @@ import logging
 import os
 import re
 import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -121,8 +122,10 @@ def save(inv: Investigation, out_dir: Path, grafana_url: str = "http://localhost
     return path
 
 
-def annotate(inv: Investigation, grafana_url: str | None, user: str | None, password: str | None) -> bool:
-    """Post the verdict as a Grafana annotation tagged `rca`. Best effort."""
+def annotate(inv: Investigation, grafana_url: str | None, user: str | None, password: str | None,
+             attempts: int = 3, backoff_s: float = 2.0) -> bool:
+    """Post the verdict as a Grafana annotation tagged `rca`. Best effort, a few tries:
+    Grafana can be slow to answer while it is evaluating and notifying alerts."""
     if not grafana_url:
         return False
     body = json.dumps({"time": int(inv.incident.end * 1000), "tags": ["rca", inv.alert, inv.verdict.cause.id],
@@ -131,12 +134,18 @@ def annotate(inv: Investigation, grafana_url: str | None, user: str | None, pass
                                  headers={"Content-Type": "application/json"})
     if user:
         req.add_header("Authorization", "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode())
-    try:
-        urllib.request.urlopen(req, timeout=5).close()  # noqa: S310 - operator-configured URL
-        return True
-    except Exception as exc:  # noqa: BLE001
-        log.warning("investigator.annotation_failed error=%s", exc)
-        return False
+    for attempt in range(1, attempts + 1):
+        try:
+            urllib.request.urlopen(req, timeout=10).close()  # noqa: S310 - operator-configured URL
+            return True
+        except urllib.error.HTTPError as exc:  # Grafana answered: retrying will not help
+            log.warning("investigator.annotation_failed status=%s", exc.code)
+            return False
+        except Exception as exc:  # noqa: BLE001
+            log.warning("investigator.annotation_failed attempt=%d error=%s", attempt, exc)
+            if attempt < attempts:
+                time.sleep(backoff_s * attempt)
+    return False
 
 
 def gemini_generate() -> Generate | None:

@@ -561,7 +561,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "1 - sum(rate(agent_sql_repair_rounds_bucket{le=~\"0|0.0\"}[$__rate_interval])) / clamp_min(sum(rate(agent_sql_repair_rounds_count[$__rate_interval])), 1e-9)",
+          "expr": "(sum(rate(agent_sql_repair_rounds_count[$__rate_interval])) - sum(rate(agent_sql_repair_rounds_bucket{le=~\"0|0.0\"}[$__rate_interval]))) / clamp_min(sum(rate(agent_sql_repair_rounds_count[$__rate_interval])), 1e-9)",
           "legendFormat": "repair rate"
         }
       ],
@@ -577,7 +577,8 @@
               "mode": "none",
               "group": "A"
             }
-          }
+          },
+          "max": 1
         },
         "overrides": []
       },

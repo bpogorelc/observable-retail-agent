@@ -1,5 +1,6 @@
-# Offline checks on every push and pull request: lint, glossary consistency
-# and the full test suite. No secrets and no network calls to the model or
+# Offline checks on every push and pull request: lint, glossary consistency,
+# the Compose file and the full test suite (including the dashboard, alert and
+# investigator contract tests). No secrets and no network calls to the model or
 # the warehouse: the tests use a scripted fake model and an in-memory warehouse.
 name: CI
 
@@ -41,6 +42,9 @@ jobs:
 
       - name: Glossary agrees with the golden bucket
         run: python -m retail_agent.glossary check
+
+      - name: Compose file is valid
+        run: docker compose -f deploy/docker-compose.yml config --quiet
 
       - name: Tests
         run: pytest -q

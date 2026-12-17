@@ -289,7 +289,25 @@ def test_report_includes_grounded_narrative():
 
 def test_annotation_is_best_effort():
     assert core.annotate(_investigation(), None, None, None) is False
-    assert core.annotate(_investigation(), "http://127.0.0.1:9", "admin", "x") is False  # nothing listens
+    assert core.annotate(_investigation(), "http://127.0.0.1:9", "admin", "x", backoff_s=0) is False  # nothing listens
+
+
+def test_annotation_retries_a_slow_grafana(monkeypatch):
+    calls = []
+
+    class _Ok:
+        def close(self):
+            pass
+
+    def urlopen(req, timeout):
+        calls.append(json.loads(req.data)["tags"])
+        if len(calls) < 2:
+            raise TimeoutError("timed out")
+        return _Ok()
+
+    monkeypatch.setattr(core.urllib.request, "urlopen", urlopen)
+    assert core.annotate(_investigation(), "http://grafana:3000", "admin", "x", backoff_s=0) is True
+    assert len(calls) == 2 and calls[0][0] == "rca"
 
 
 # ---------------------------------------------------------------------------

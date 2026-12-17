@@ -115,3 +115,29 @@ The local file log (`var/logs/agent.log`, with the trace id on every line) is un
 - Report text is never exported, as in the JSON traces.
 - Telemetry backends are usually readable by more people than the application, so keep
   content capture off outside development.
+
+## Sending telemetry elsewhere
+
+The agent only speaks OTLP, so any backend that accepts OTLP works without code changes:
+
+- **Directly**: point `OTEL_EXPORTER_OTLP_ENDPOINT` at the backend's OTLP/HTTP endpoint and
+  put its credentials in `OTEL_EXPORTER_OTLP_HEADERS` (for example
+  `Authorization=Basic <base64 of instance:token>` for a hosted Grafana Cloud stack).
+- **Through a collector** (recommended): keep the agent pointed at a local collector and
+  change only its exporters. `deploy/otel-collector/config.yaml` is the starting point; batching,
+  retries, sampling and credentials then live in one place outside the application.
+
+## Design decisions
+
+| Decision | Why |
+|---|---|
+| OpenTelemetry SDK, OTLP only, no vendor SDK | One instrumentation, any backend; the local stack and a hosted one differ only in the collector's exporters |
+| Telemetry off unless an endpoint is set | Tests and the plain CLI need no collector and behave as before; no silent export |
+| One `chat` span per logical model call, failed attempts as events | Retries and fallbacks stay inside one span, so the trace tree shows the turn's structure, not provider noise; the events and `agent_llm_attempts_total` keep every attempt |
+| GenAI semantic conventions for model spans and metrics, names kept in `telemetry.py` | Dashboards built for those conventions work as they are; the conventions are still moving, so renames touch one file |
+| Turn metrics computed from the JSON turn record | `/stats`, the metrics and the dashboards share one definition of outcome, latency and cost |
+| Label allow-list enforced by a test | Ids, SQL and brands in labels would explode Prometheus series; they belong in traces and logs, which are indexed differently |
+| Metadata only by default, content capture opt-in and scrubbed | Telemetry backends are read by more people than the application; prompts and answers can hold business data |
+| Prometheus native OTLP ingestion, no exporter sidecar | Fewer moving parts; metric names follow the standard OTLP translation (`.` → `_`, unit and `_total` suffixes) |
+| Logs through the OTel log bridge, not a log shipper | Every record carries the active trace and span id, which is what makes trace ↔ log links work |
+| Alerts on ratios over 2 minutes with a 2-minute `for` | Robust to traffic level; one bad turn does not page, a sustained fault does within about 4 minutes |

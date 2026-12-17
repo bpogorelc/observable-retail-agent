@@ -20,7 +20,60 @@ reproducible incident scenarios with fault injection, and comes with a local
 Grafana stack (Prometheus, Tempo, Loki, dashboards and alerts). When an alert
 fires, an automated incident investigator reads the metrics, logs and traces,
 names the likely root cause and writes a cited report.
-See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
+
+## Quickstart: an incident in 15 minutes
+
+Only Docker is needed: no API key or cloud account.
+
+```bash
+make up                              # or: docker compose -f deploy/docker-compose.yml up -d --build
+make scenario S=llm-primary-outage   # or: docker compose -f deploy/docker-compose.yml run --rm --build sim run llm-primary-outage
+```
+
+Then open <http://localhost:3000>. The scenario sends steady traffic through the offline
+agent, then makes the primary model fail 90 % of its calls. The agent retries, opens the
+primary's circuit breaker and keeps answering with the fallback model. About 3 minutes into
+the fault, `LLMFallbackHigh` fires, the investigator posts its verdict as an orange
+annotation and writes the full report to `var/investigations/`. `make down` stops
+everything. Three more scenarios are in [docs/SCENARIOS.md](docs/SCENARIOS.md).
+
+```mermaid
+flowchart LR
+    SIM[Agent under load<br/>offline model + fault injection] -- OTLP traces, metrics, logs --> COL[OpenTelemetry Collector]
+    COL --> TEMPO[Tempo]
+    COL --> LOKI[Loki]
+    COL --> PROM[Prometheus]
+    GRAF[Grafana<br/>dashboards + alerting] --> PROM & TEMPO & LOKI
+    GRAF -- alert webhook --> INV[Investigator]
+    INV -- PromQL / LogQL / TraceQL --> PROM & LOKI & TEMPO
+    INV -- annotation + report --> GRAF
+```
+
+The primary model outage as the dashboards show it. Purple lines mark the scenario's
+phases, the orange line the investigator's verdict. Users keep getting answers (no errors,
+p95 under 10 s) because the fallback model takes over; the dependencies dashboard shows why.
+
+![Overview dashboard during the outage, with the investigator's annotation](docs/images/overview.png)
+
+![Dependencies dashboard: primary model failing, its breaker open, the fallback answering](docs/images/dependencies.png)
+
+The report the investigator wrote for this run (abridged; each `E` links to its query in
+Grafana Explore):
+
+```text
+## Verdict
+The primary model provider is failing (llm_provider_outage), confidence 100%.
+- A model fails a large share of its requests: 33.7% [E4]
+- Calls are answered by the fallback model: 60.8% [E5]
+- A model circuit breaker opened: open [E9]
+
+E4 Requests failing on the worst model
+- gemini-3.1-flash-lite: 69 requests, 0 failed
+- gemini-3.5-flash-lite: 59 requests, 23 failed (transient 23)
+E11 Warning and error log lines
+- 7× `WARNING llm.call_failed model=gemini-3.5-flash-lite error=503 UNAVAILABLE. The model is overloaded (injected)`
+- 3× `WARNING circuit.opened name=llm:gemini-3.5-flash-lite failures=3`
+```
 
 | Document | Contents |
 |---|---|
@@ -29,6 +82,8 @@ See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 | [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md) | OpenTelemetry spans, metrics and logs: names, labels, privacy rules, how to enable export |
 | [docs/SCENARIOS.md](docs/SCENARIOS.md) | Offline mode, fault injection and the incident scenarios |
 | [docs/RUNBOOK.md](docs/RUNBOOK.md) | What each alert means and how to investigate it |
+| [docs/INVESTIGATOR.md](docs/INVESTIGATOR.md) | The incident investigator: evidence, root-cause rules, grounded summary, guardrails |
+| [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | How the observability work was planned and built, step by step |
 | [config/metrics.yaml](config/metrics.yaml) | Business glossary: approved metric, period and dimension definitions |
 | [docs/design-decisions.md](docs/design-decisions.md) | Product decisions: data access, PII, deletion, latency and cost, hosting, tone |
 
@@ -41,10 +96,11 @@ See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 | High-stakes oversight | Implemented | Saved reports are author-only. Hard delete only after `interrupt()` shows the exact list and the user types `delete N`. Anything else cancels; a question typed there is answered next. Audit table. |
 | Resilience | Implemented | Client-side rate limiter (per-minute wait / per-day switch), circuit breakers, retries honouring `retryDelay`, model fallback chain, graceful degradation in every node, $1 per-question budget |
 | Observability | Implemented | OpenTelemetry traces (turn → node → model call / warehouse query, GenAI semantic conventions), metrics (turns, latency, model attempts, fallbacks, tokens, cost, breaker state, warehouse queries, SQL repairs, safety events) and logs with trace ids, exported over OTLP; no prompt or answer content unless switched on. Plus one JSON trace per turn with the message correspondence, keyed by the same trace id. `/trace [full]`, `/stats`, `/rate`. See [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md). |
+| Grafana stack and incident investigator | Implemented | Docker Compose: OpenTelemetry Collector, Prometheus, Tempo, Loki and Grafana with two dashboards, five alerts and a runbook. Every alert triggers a read-only investigator that names the root cause from metrics, logs and traces and writes a cited report. See [docs/INVESTIGATOR.md](docs/INVESTIGATOR.md). |
 | Offline demo and incident scenarios | Implemented | `--offline` runs the whole agent without an API key: a simulated model answers from the golden trios and a simulated warehouse returns deterministic data, under the real router, breakers, firewall and telemetry. Fault injection (errors, latency, broken SQL) and four reproducible scenarios (`python -m retail_agent.sim`). See [docs/SCENARIOS.md](docs/SCENARIOS.md). |
 | Golden bucket | Implemented (seed set) | 17 analyst-style Question → SQL → Report trios, including typical executive questions (state spending, churn, a quarterly report). Embedding retrieval with a lexical fallback. Validation against the firewall and BigQuery. A business glossary (20 metric, period and dimension definitions) in every planner prompt, checked against the trios so the two cannot drift. |
 | Learning loop | Implemented + design | Per-user preference memory (screened), stated or learned: after 3 requests for the same presentation (tables, bullets, shorter, more depth, charts) the agent offers to remember it. Up-voted answers exported as golden candidates for analyst review. |
-| QA / evaluation | Implemented | 399 offline tests, run by CI on every push. Live evaluation harness: 39 cases (accuracy against SQL ground truth, safety, behaviour), including multi-turn follow-ups and reports. |
+| QA / evaluation | Implemented | 430 offline tests, run by CI on every push. Live evaluation harness: 39 cases (accuracy against SQL ground truth, safety, behaviour), including multi-turn follow-ups and reports. |
 | Persona / tone | Implemented + design | Persona as config, re-read every turn. Quality gate (lint + behavioural fixtures + optional judge) with promote / rollback. AppConfig + validator Lambda in production. |
 
 ## Setup
@@ -204,7 +260,7 @@ newly firing alert it:
 With `GOOGLE_API_KEY` set in your shell before `up`, Gemini also writes a short summary.
 It is kept only if every finding cites evidence and every number in it appears in the
 evidence; otherwise the report stays rule-based. The investigator never changes anything:
-it recommends next steps.
+it recommends next steps. Details in [docs/INVESTIGATOR.md](docs/INVESTIGATOR.md).
 
 ```bash
 # investigate on demand, over the last 15 minutes
@@ -258,7 +314,7 @@ python -m retail_agent.glossary check     # glossary agrees with the golden buck
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| [CI](.github/workflows/ci.yml) | Every push to `main` and every pull request | Lint, glossary check and the full test suite on Python 3.11 and 3.13. No secrets and no network calls to the model or the warehouse. |
+| [CI](.github/workflows/ci.yml) | Every push to `main` and every pull request | Lint, glossary check, Compose file validation and the full test suite on Python 3.11 and 3.13. No secrets and no network calls to the model or the warehouse. |
 | [Live evaluation](.github/workflows/evaluation.yml) | Manual (*Actions → Live evaluation → Run workflow*) | Runs the live agent over the evaluation set, with options for the case kind, `--leave-one-out` and the minimum pass rate. Fails when the release gate is not met. Writes a Markdown summary to the job page and uploads the results file. |
 
 The live evaluation needs a `live-eval` environment in the repository settings:
@@ -313,7 +369,7 @@ The run exits non-zero when the accuracy or behaviour pass rate falls below `--m
 config/            settings, users and brand access, persona (+ history), business glossary
 data/golden_trios/ approved Question -> SQL -> Report trios (+ candidates/)
 data/eval/         evaluation cases
-docs/              architecture, technical design, observability, scenarios, runbook, product decisions
+docs/              architecture, technical design, observability, scenarios, runbook, investigator, product decisions
 deploy/            Docker Compose stack: collector, Prometheus, Tempo, Loki, Grafana (dashboards, alerts), investigator
 scenarios/         reproducible incident scenarios (baseline -> fault -> recovery)
 src/retail_agent/
@@ -336,6 +392,6 @@ src/retail_agent/
   evaluation.py    evaluation harness
   cli.py           chat interface
 tests/             offline test suite
-.github/workflows/ CI (lint + tests) and the manual live evaluation
+.github/workflows/ CI (lint, Compose check, tests) and the manual live evaluation
 var/               runtime state (git-ignored): reports DB, traces, memory, quota, eval results, investigations
 ```

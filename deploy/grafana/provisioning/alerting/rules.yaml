@@ -178,7 +178,7 @@ groups:
       datasourceUid: prometheus
       model:
         refId: A
-        expr: 1 - sum(rate(agent_sql_repair_rounds_bucket{le=~"0|0.0"}[2m])) / clamp_min(sum(rate(agent_sql_repair_rounds_count[2m])), 1e-9)
+        expr: (sum(rate(agent_sql_repair_rounds_count[2m])) - sum(rate(agent_sql_repair_rounds_bucket{le=~"0|0.0"}[2m]))) / clamp_min(sum(rate(agent_sql_repair_rounds_count[2m])), 1e-9)
         instant: true
         range: false
         intervalMs: 1000
